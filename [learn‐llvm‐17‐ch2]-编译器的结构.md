@@ -3,7 +3,7 @@
 - 语法解析
 - 语义解析
 - 生成AST
-- 生成ir(ir里面会调用scan_read print)
+- 生成ir(ir里面会调用scan_read write_print外部函数)
 - 编译后执行，输出ir
 - 交给后端llc，创建目标文件
 
