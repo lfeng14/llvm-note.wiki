@@ -8,6 +8,7 @@ ninja
 ./tools/driver/tinylang ../example/Gcd.mod
 ```
 
-#### 疑问一、
-
-#### 
+#### 总结
+- 
+- 
+- 
