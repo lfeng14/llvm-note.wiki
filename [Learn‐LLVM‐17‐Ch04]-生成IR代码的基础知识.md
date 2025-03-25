@@ -21,6 +21,11 @@ END Gcd.
 ```
 构建
 ```
+cmake -GNinja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLLVM_DIR=/home/luofeng/llvm-project/install/  ../
+ninja
+```
+运行
+```
 ./tools/driver/tinylang -filetype=obj ../examples/Gcd.mod
 ./tools/driver/tinylang -filetype=obj ../examples/Gcd.mod -o Gcd.o
  clang ../examples/callgcd.c Gcd.o -o gcd
