@@ -45,11 +45,13 @@ declare void @calc_write(i32)
 ```
 - 运行：
 ```
-./calc "with a: a*3" | llc -filetype=obj -relocation-model=pic -o=expr.o
+./calc "with a,b,c: c*(a+b)" | llc -filetype=obj -relocation-model=pic -o=expr.o
 clang -o expr expr.o ../../rtcalc.c
 ./expr
 Enter a value for a: 1
-The result is: 3
+Enter a value for b: 2
+Enter a value for c: 3
+The result is: 9
 ```
 #### 课后习题
 - 练习不同表达式，比如支持括号等，加减乘除的优先级，输出告警信息，自己做个计算器。
