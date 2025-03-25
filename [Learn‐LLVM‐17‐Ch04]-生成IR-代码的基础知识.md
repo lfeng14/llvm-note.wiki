@@ -1,0 +1,37 @@
+#### 现象
+```
+cat ../examples/Gcd.mod
+MODULE Gcd;
+
+PROCEDURE GCD(a, b: INTEGER) : INTEGER;
+VAR t: INTEGER;
+BEGIN
+  IF b = 0 THEN
+    RETURN a;
+  END;
+  WHILE b # 0 DO
+    t := a MOD b;
+    a := b;
+    b := t;
+  END;
+  RETURN a;
+END GCD;
+
+END Gcd.
+```
+构建
+```
+./tools/driver/tinylang -filetype=obj ../examples/Gcd.mod
+./tools/driver/tinylang -filetype=obj ../examples/Gcd.mod -o Gcd.o
+ clang ../examples/callgcd.c Gcd.o -o gcd
+./gcd
+gcd(25, 20) = 5
+gcd(3, 5) = 1
+gcd(21, 28) = 7
+```
+
+
+#### 总结
+-
+-
+-
