@@ -26,7 +26,10 @@ ninja
 ```
 运行
 ```
-./tools/driver/tinylang -filetype=obj ../examples/Gcd.mod
+# emit ir
+./tools/driver/tinylang -filetype=asm ../examples/Gcd.mod -emit-llvm -o Gcd.ll
+
+# emit obj
 ./tools/driver/tinylang -filetype=obj ../examples/Gcd.mod -o Gcd.o
  clang ../examples/callgcd.c Gcd.o -o gcd
 ./gcd
