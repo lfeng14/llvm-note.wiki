@@ -9,4 +9,4 @@
 ![image](https://github.com/user-attachments/assets/bc9474de-0176-4d1c-a9e0-a03503f20009)
 
 ![image](https://github.com/user-attachments/assets/3722a3ed-d725-4344-bcaf-41f3e1178d21)
-B1 100 1001表示x p k在B1 out是活跃的，其他是dead，比如y是dead寄存器可以覆盖。
+ 最终态，B1 100 1001表示x p k在B1 out是活跃的，其他是dead，比如y是dead寄存器可以覆盖。
