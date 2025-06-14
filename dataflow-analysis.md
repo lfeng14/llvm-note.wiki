@@ -9,3 +9,7 @@
 ![image](https://github.com/user-attachments/assets/68eb4978-9448-40d6-81db-b81be004ddbd)
   - 对于B1块，只有d1 d2会流入到B1块中。
 控制流程只有这三种情况：串行、分支、汇聚。
+
+#### 思考点
+- 为什么最终会收敛 ？
+  transform函数: out[s] = gne[s] U (IN[s] - KILL[s])
