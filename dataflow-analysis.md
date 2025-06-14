@@ -5,5 +5,7 @@
 - 对于一个s语句：计算outs[s]=f(in[s])=gen[s] U (in[s] - kill[s]) 
   - 实际计算中，只要in[B]不变则out[B]就不变;因为BB块内表达式不会变，所以gen、kill是常量，只剩下观察in。
 
+- 具体例子 
+![image](https://github.com/user-attachments/assets/68eb4978-9448-40d6-81db-b81be004ddbd)
 
-控制流程：串行、分支、汇聚。
+控制流程只有这三种情况：串行、分支、汇聚。
