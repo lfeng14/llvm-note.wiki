@@ -16,4 +16,4 @@
 
 #### 思考点
 - 为什么最终会收敛 ？
-  - transform函数: out[s] = gne[s] U (IN[s] - KILL[s])
+  - transform函数: out[s] = gne[s] U (IN[s] - KILL[s]) 最终到达一个不动点。
