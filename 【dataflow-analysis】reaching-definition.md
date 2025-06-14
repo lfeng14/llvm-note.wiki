@@ -6,6 +6,9 @@
 - 对于一个s语句：计算outs[s]=f(in[s])=gen[s] U (in[s] - kill[s]) ;kill表示
   - 实际计算中，只要in[B]不变则out[B]就不变;因为BB块内表达式不会变，所以gen、kill是常量，只剩下观察in。
 - 最终为了了解某个definition能否达到某个p点。所以先计算到BB块然后再计算到某个赋值语句。
+  
+![image](https://github.com/user-attachments/assets/1fc2d825-7e44-487f-8d16-e91da64eb726)
+
 - 具体例子 
 ![image](https://github.com/user-attachments/assets/68eb4978-9448-40d6-81db-b81be004ddbd)
 每个out，表示对应definition会走到对应BB块结束，也就是下一个BB块的输入。
