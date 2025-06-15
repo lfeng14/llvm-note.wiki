@@ -22,4 +22,7 @@
 ![image](https://github.com/user-attachments/assets/5442bc8b-02a9-4d5c-bf66-d7b985b52def)
 ![image](https://github.com/user-attachments/assets/6e108cf4-ea31-4cf2-b83e-44a0b5a7f2e3)
 ![image](https://github.com/user-attachments/assets/56cbda97-96c6-4cde-956c-462daba7ff66)
+满格：任意一个子集，都存在最小上界，最大下界。
+![image](https://github.com/user-attachments/assets/3cbe7781-85bb-4603-bba1-dc9d6e42c97d)
+
  
