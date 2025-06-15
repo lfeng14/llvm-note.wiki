@@ -1,7 +1,14 @@
+##### 关键字
+- 偏集
+- 上界、最小上界
+- 下界、最大下界
+- 格、半格、满格
+- 
 - Partial order
   - 自反
   - 反对称
   - 传递
+
 ![image](https://github.com/user-attachments/assets/438663fc-a1aa-4e60-8f93-db8a3842ee2f)
 - upper and lower bounds
   - upper bound
@@ -11,3 +18,8 @@
 
 ![image](https://github.com/user-attachments/assets/24a6ad03-ce68-4ef0-98f4-ce68cf04e499)
 ![image](https://github.com/user-attachments/assets/faa120ac-0447-459b-b34d-2ac34209cc8c)
+
+![image](https://github.com/user-attachments/assets/5442bc8b-02a9-4d5c-bf66-d7b985b52def)
+![image](https://github.com/user-attachments/assets/6e108cf4-ea31-4cf2-b83e-44a0b5a7f2e3)
+![image](https://github.com/user-attachments/assets/56cbda97-96c6-4cde-956c-462daba7ff66)
+ 
