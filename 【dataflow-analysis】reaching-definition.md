@@ -1,3 +1,8 @@
+#### 关键字
+- transform function
+- iterative algorithm
+- pointer
+
 #### 解决什么问题
 - 对于每个定义，是否可以达到BB块中的点，感觉复杂度有点高。
 #### 如何做
