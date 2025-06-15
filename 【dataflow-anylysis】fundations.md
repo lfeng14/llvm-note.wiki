@@ -6,6 +6,7 @@
 - upper and lower bounds
   - upper bound
   - lower bound
-  - least upper bound
+  - leastest upper bound
+  - greatest lower bound
 
 ![image](https://github.com/user-attachments/assets/24a6ad03-ce68-4ef0-98f4-ce68cf04e499)
