@@ -28,4 +28,9 @@
 满格：任意一个子集，都存在最小上界，最大下界。
 ![image](https://github.com/user-attachments/assets/3cbe7781-85bb-4603-bba1-dc9d6e42c97d)
 
- 
+ 偏序集是 meet operator 的基础：只有在偏序关系明确的情况下，才能定义元素的最大下界（meet）
+
+- Meet Operator
+  - 传递
+  - 自反
+  - 反对称
