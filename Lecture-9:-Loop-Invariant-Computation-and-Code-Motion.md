@@ -6,3 +6,8 @@
 
 - 并非所有不变语句都能移动，移动条件
 ![image](https://github.com/user-attachments/assets/af01b7ac-28bb-4f37-8e27-58ee06454ce6)
+
+- 该条件是循环优化中的一种启发式策略，通过牺牲部分安全性来换取性能提升，适用于变量生命周期明确且异常风险可控的场景。其核心是利用活跃变量分析和异常检测，在保证程序正确性的前提下，灵活放宽传统代码移动的严格限制。
+  - 按照之前理解，语句只有dominate 出口才允许被外提；但如果变量在循环后未被继续使用则也允许外提。
+  - 外提后
+![image](https://github.com/user-attachments/assets/5d16a5e1-19e0-4fd9-bff3-22dd9cb20d35)
