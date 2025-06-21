@@ -16,5 +16,6 @@
   - 公共子表达式循环内需至少执行一次，否则可能导致性能劣化
 ![image](https://github.com/user-attachments/assets/9b14337f-c5cb-4c99-9269-f5aaa64cb201)
 - Partial Redundancy Elimination (PRE)
-  - 局部冗余转为完全冗余,然后当作公共子表达式来优化
+  - 局部冗余转为完全冗余,然后当作公共子表达式来优化；左边路径相同语句计算两次，右边路径没有计算。
 ![image](https://github.com/user-attachments/assets/de661f7e-cf92-479c-aefa-2d2f6714b92f)
+- 哪里插入这种
