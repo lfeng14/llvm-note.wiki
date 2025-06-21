@@ -17,4 +17,4 @@
 ![image](https://github.com/user-attachments/assets/9b14337f-c5cb-4c99-9269-f5aaa64cb201)
 - Partial Redundancy Elimination (PRE)
   - 局部冗余转为完全冗余,然后当作公共子表达式来优化
-![image](https://github.com/user-attachments/assets/2e9cace1-5296-4426-b305-e438eab4e5d0)
+![image](https://github.com/user-attachments/assets/de661f7e-cf92-479c-aefa-2d2f6714b92f)
