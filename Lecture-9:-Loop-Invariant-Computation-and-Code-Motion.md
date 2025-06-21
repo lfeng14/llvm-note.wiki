@@ -15,3 +15,6 @@
   - 公共子表达式表达式外提后是否改变了循环内语义
   - 公共子表达式循环内需至少执行一次，否则可能导致性能劣化
 ![image](https://github.com/user-attachments/assets/9b14337f-c5cb-4c99-9269-f5aaa64cb201)
+- Partial Redundancy Elimination (PRE)
+  - 局部冗余转为完全冗余,然后当作公共子表达式来优化
+![image](https://github.com/user-attachments/assets/2e9cace1-5296-4426-b305-e438eab4e5d0)
