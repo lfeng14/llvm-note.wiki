@@ -11,3 +11,7 @@
   - 按照之前理解，语句只有dominate 出口才允许被外提；但如果变量在循环后未被继续使用则也允许外提。
   - 外提后不会引发异常，比如除0、数组访问这种。
 ![image](https://github.com/user-attachments/assets/5d16a5e1-19e0-4fd9-bff3-22dd9cb20d35)
+- 除了语句外提，还可以提取公共子表达式到preheader计算，也能减少计算量。
+  - 公共子表达式表达式外提后是否改变了循环内语义
+  - 公共子表达式循环内需至少执行一次，否则可能导致性能劣化
+![image](https://github.com/user-attachments/assets/9b14337f-c5cb-4c99-9269-f5aaa64cb201)
