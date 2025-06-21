@@ -19,6 +19,6 @@
   - 局部冗余转为完全冗余,然后当作公共子表达式来优化；左边路径相同语句计算两次，右边路径没有计算。
 ![image](https://github.com/user-attachments/assets/de661f7e-cf92-479c-aefa-2d2f6714b92f)
   - 哪里插入 ？ 
-    - 不增加到其他路径p的计算量，否则引起性能劣化
+    - 不增加到其他路径p的计算量，否则引起性能劣化。实际影响寄存器生命周期长度，增加拷贝，引入依赖导致优化策略的局限性。
    
 ![image](https://github.com/user-attachments/assets/ecf3bb1c-c9a9-4247-a83d-ac88f7bc48f4)
