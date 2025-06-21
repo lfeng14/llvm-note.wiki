@@ -67,5 +67,9 @@
 	}
 
   ```
+- llvm debug版本打印Pass信息
+  ```
+  clang test.c -O2 -mllvm -debug-only=indvars -o xx
+  ```
 - 参考
 - https://heapdump.cn/article/4137887
