@@ -7,7 +7,7 @@
   - 归纳变量替换，使变量和循环索引之间的关系变得明确，便于其他优化分析（如依赖性分析）
 源码：llvm\lib\Transforms\Scalar\IndVarSimplify.cpp
 
-- 代码示例
+- 示例
   ```
 	   cat test.c
 	int func() {
