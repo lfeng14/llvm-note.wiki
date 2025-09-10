@@ -1,0 +1,3 @@
+- [JIT warmup](https://zhida.zhihu.com/search?content_id=743128170&content_type=Answer&match_order=1&q=JIT+warmup&zhida_source=entity)
+- [JIT cache](https://zhida.zhihu.com/search?content_id=743128170&content_type=Answer&match_order=1&q=JIT+cache&zhida_source=entity)
+- []
