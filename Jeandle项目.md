@@ -1,8 +1,9 @@
 - [JIT warmup](https://zhida.zhihu.com/search?content_id=743128170&content_type=Answer&match_order=1&q=JIT+warmup&zhida_source=entity)
 - [JIT cache](https://zhida.zhihu.com/search?content_id=743128170&content_type=Answer&match_order=1&q=JIT+cache&zhida_source=entity)
+- GC
 - 添加了hotspotCC
 - 调用惯例JavaOperationLower, 把特定的函数调用都内联合了，没有cost model，也没inline CachePipeline很简单，目前就JavaOperationLower，RewriteStatepointsForGC和buildPerModuleDefaultPipeline，其中buildPerModuleDefaultPipeline是添加一些常规的优化
 - [LoopRotate](https://zhida.zhihu.com/search?content_id=743067648&content_type=Answer&match_order=1&q=LoopRotate&zhida_source=entity)和EarlyCSE...第二个commit，
-- 禁止[ShrinkWrap优化](https://zhida.zhihu.com/search?content_id=743067648&content_type=Answer&match_order=1&q=ShrinkWrap%E4%BC%98%E5%8C%96&zhida_source=entity)hotspotCC函数（也就是Java函数）。本来还挺期待看到在[LLVM](https://zhida.zhihu.com/search?content_id=743067648&content_type=Answer&match_order=1&q=LLVM&zhida_source=entity) IR- - 
+- 禁止[ShrinkWrap优化](https://zhida.zhihu.com/search?content_id=743067648&content_type=Answer&match_order=1&q=ShrinkWrap%E4%BC%98%E5%8C%96&zhida_source=entity)hotspotCC函数（也就是Java函数）。本来还挺期待看到在[LLVM](https://zhida.zhihu.com/search?content_id=743067648&content_type=Answer&match_order=1&q=LLVM&zhida_source=entity) IR 
 - [逃逸分析](https://zhida.zhihu.com/search?content_id=743067648&content_type=Answer&match_order=1&q=%E9%80%83%E9%80%B8%E5%88%86%E6%9E%90&zhida_source=entity)，
 - [锁消除](https://zhida.zhihu.com/search?content_id=743067648&content_type=Answer&match_order=1&q=%E9%94%81%E6%B6%88%E9%99%A4&zhida_source=entity)和[Devirtualization](https://zhida.zhihu.com/search?content_id=743067648&content_type=Answer&match_order=1&q=Devirtualization&zhida_source=entity)
