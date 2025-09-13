@@ -1,3 +1,18 @@
+```
+ clang -O0 -S -emit-llvm test.c -o - > test.ll
+```
+```
+cat test.c
+int main() {
+  int i = 0;
+  #pragma clang loop unroll_count(2)
+  for (; i < 9; ++i) {
+      printf("%d\n", i);
+  }
+  return 0;
+}
+```
+
 ### 1. 循环结构的核心基本块
 以你的`for`循环为例（`for (int i = 0; i < 10; ++i) { ... }`），LLVM会将其拆分为以下逻辑块：
 
