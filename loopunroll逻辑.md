@@ -1,3 +1,17 @@
+### overview
+LLVM supports loop unrolling through pragmas in source code, allowing developers to guide the compiler's optimization decisions. These pragmas are typically used with Clang, the C/C++/Objective-C frontend for LLVM.
+Key Pragmas for Loop Unrolling:
+#pragma clang loop unroll(enable):
+This pragma suggests to the compiler that it should attempt to unroll the loop. The extent of unrolling (full or partial) will depend on the compiler's cost model and analysis, unless further specified.
+#pragma clang loop unroll(disable) or #pragma clang loop nounroll:
+These pragmas explicitly instruct the compiler not to unroll the loop. This can be useful if unrolling a particular loop leads to performance degradation or increased code size without benefit.
+#pragma clang loop unroll_count(N):
+This pragma directs the compiler to unroll the loop by a specific factor N. The loop body will be duplicated N times, effectively reducing the number of loop iterations.
+#pragma clang loop unroll(full):
+This pragma instructs the compiler to attempt a complete unrolling of the loop. This is only possible if the loop's trip count (number of iterations) is known at compile time.
+How LLVM interprets pragmas:
+When these pragmas are encountered, Clang generates corresponding LLVM IR metadata, such as !llvm.loop.unroll.enable, !llvm.loop.unroll.count, or !llvm.loop.unroll.full. The LLVM LoopUnroll pass then uses this metadata to guide its unrolling decisions. While the pragmas provide strong hints, the compiler may still choose to deviate based on its internal cost model and other optimization considerations, especially if the suggested unrolling leads to performance issues or excessive code size. However, user-specified unroll pragmas are generally respected, particularly for fixed-iteration loops.
+
 ```
  clang -O0 -S -emit-llvm test.c -o - > test.ll
 ```
