@@ -48,7 +48,7 @@
   }
   ```
 - comdat函数是否需要考虑
-  - 不保留
+  - **不保留**
   - Jvm里面也存在模板函数，只要存在模板函数就会生成带有comdat属性的函数(见下面例子)。
   - 删除 COMDAT 函数时，必须看整个组是否全dead: 因为链接器只允许 `全组一起留或一起删`；只要组里还有一个活符号，整个组就必须保留，否则链接阶段会报COMDAT 折叠失败/多重定义。[出处](https://llvm.org/docs/LangRef.html#comdat))
   - [Learn COMDAT with inline functions](https://enna1.github.io/post/learn-comdat-with-inline-functions/)
@@ -148,7 +148,7 @@
   3、变量生命周期标记：会在被调用函数的局部变量作用域开始和结束时，插入 llvm.lifetime.start/end 指令，以帮助编译器识别变量的存活范围。
   ```
   - MergeAttributes是否需要设置为true ? (合并调用者与被调用者的属性) 属性冲突如何解决 ?
-    - 建议设置True
+    - **设置True**
     - llvm内部大部分调用场景会将该参数设置为true
     - 不处理 开发者自定义的函数属性（如 "lower-phase"="0"），仅处理系统属性：
     - setAND<Attr>：表示 caller 和 callee 都必须具备该属性，结果才保留。
@@ -193,11 +193,11 @@
       }
     ```
   - 被调用者的别名分析结果（用于优化）：具体有什么优化 ？
-    - **保留：** 
+    - **保留** 
     - 别名分析的作用：内联时通过AA，给内存访问添加 alias.scope / noalias数据，消除冗余内存加载；
     - llvm中大部分场景会传入别名分析，因内联时利用 AA 为内存访问添加 alias.scope / noalias 元数据，让后续优化更激进地消除冗余内存访问。
     - llvm也有不传别名分析参数时候，因为内联函数比较确定，没内存访问，可供 AA 去描述或优化
     ![image](/uploads/3c0df242-ff5c-44f0-aa0d-125a25e72e16/1758958353052.png '1758958353052.png')
   - 是否插入变量生命周期标记（辅助内存优化）？
-    - 保留该参数
+    - **保留参数**
     - 给被内联函数里的static alloca补插 llvm.lifetime.start/llvm.lifetime.end，并把作用域绑定到 caller 的当前基本块  
