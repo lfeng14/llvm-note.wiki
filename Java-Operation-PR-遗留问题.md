@@ -34,6 +34,7 @@
     CommonLinkage       ///< Tentative definitions.
     };
   ```
+  - 普通函数是dso local类型；static类型函数是internal;
   ```
   ; Function Attrs: alwaysinline mustprogress nounwind uwtable vscale_range(1,16)
   define internal noundef i32 @_ZL9add_consti(i32 noundef %0) #0 {
