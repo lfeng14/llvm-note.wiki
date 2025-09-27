@@ -164,7 +164,6 @@
   bool MergeAttributes = false, // 是否合并调用者与被调用者的属性
   AAResults *CalleeAAR = nullptr,// 被调用者的别名分析结果（用于优化）
   bool InsertLifetime = false, // 是否插入变量生命周期标记（辅助内存优化）
-  Function *ForwardVarArgsTo = nullptr // 可变参数转发目标（特殊场景）
   )
   ```
   - MergeAttributes是否需要设置为true ? (合并调用者与被调用者的属性) 属性冲突如何解决 ?
@@ -219,5 +218,5 @@
     - llvm也有不传别名分析参数时候，因为内联函数比较确定，没内存访问
     ![image](/uploads/3c0df242-ff5c-44f0-aa0d-125a25e72e16/1758958353052.png '1758958353052.png')
   - 是否插入变量生命周期标记（辅助内存优化）？
-    - **保留参数**
+    - **设置为true**
     - 给被内联函数里的static alloca补插 llvm.lifetime.start/llvm.lifetime.end，并把作用域绑定到 caller 的当前基本块  
