@@ -53,20 +53,29 @@
 - comdat函数是否需要考虑
   - **不保留**
   - 链接阶段，用于处理不同文件同名符号场景。
-  ```
+  - a.cpp 和 b.cpp 对应的 LLVM IR 中都创建了一个 key 为 _Z5hellov 的 COMDAT，并且 a.cpp 中定义的函数 hello 属于 a.cpp 中的 _Z5hellov COMDAT，b.cpp 中定义的函数 hello 属于 b.cpp 中的 _Z5hellov COMDAT。在链接时，对于 a.cpp 和 b.cpp 中的 _Z5hellov COMDAT，链接器会任意选择其中一个 _Z5hellov COMDAT 保留，并丢弃另外的 _Z5hellov COMDAT。假设链接器选择保留 a.cpp 的 _Z5hellov COMDAT，那么会丢弃掉 b.cpp 的 _Z5hellov COMDAT，b.cpp 的 _Z5hellov COMDAT 中的函数 hello 也就会被丢弃。
+    ```
+    inline const char* hello() { return "Hello,World!"; }
+    void foo() { printf("%s: %s\n", __FILE__, hello()); }
+    int main() {
+    return 0;
+    }
+    
+    //--- b.cpp
+    inline const char* hello() { return "Hello,World!"; }
+    void bar() { printf("%s: %s\n", __FILE__, hello()); }
+    
+    // clang a.cpp b.cpp -o a.out
+    ```
+  - 根据 https://llvm.org/docs/LangRef.html#comdats
+    ```
+    Comdat IR provides access to object file COMDAT/section group functionality which represents interrelated sections.
+    Comdats have a name which represents the COMDAT key and a selection kind to provide input on how the linker deduplicates comdats with the same key in two different object files. A comdat must be included or omitted as a unit. Discarding the whole comdat is allowed but discarding a subset is not.
+    A global object may be a member of at most one comdat.
+    For selection kinds other than nodeduplicate, only one of the duplicate comdats may be retained by the linker and the members of the remaining comdats must be discarded.
+    For selection kind any, the linker may choose any COMDAT key, the choice is arbitrary.
+    ```
 
-inline const char* hello() { return "Hello,World!"; }
-void foo() { printf("%s: %s\n", __FILE__, hello()); }
-int main() {
-  return 0;
-}
-
-//--- b.cpp
-inline const char* hello() { return "Hello,World!"; }
-void bar() { printf("%s: %s\n", __FILE__, hello()); }
-
-// clang a.cpp b.cpp -o a.out
-  ```
   - 删除 COMDAT 函数时，必须看整个组是否全dead: 因为链接器只允许 `全组一起留或一起删`；只要组里还有一个活符号，整个组就必须保留，否则链接阶段会报COMDAT 折叠失败/多重定义。[出处](https://llvm.org/docs/LangRef.html#comdat))
   - [Learn COMDAT with inline functions](https://enna1.github.io/post/learn-comdat-with-inline-functions/)
   ![image](/uploads/c8c65b97-ec95-47d2-affb-1efda9100058/1758853449097.png '1758853449097.png')
