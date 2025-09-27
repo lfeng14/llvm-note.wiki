@@ -1,6 +1,6 @@
 - 测试用例添加noinline属性
   - **已增加**
-- 删除函数是否需要增加判断: F.isDefTriviallyDead()
+- 删除函数前 是否需要 判断: F.isDefTriviallyDead()
   - **不保留**
   - isDefTriviallyDead函数实现: 当函数类型是ExternalLinkage，第一个卫语句就返回，导致指定phase函数 无法删除。
   ```
