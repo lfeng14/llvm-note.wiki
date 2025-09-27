@@ -192,7 +192,7 @@
       setAND<MustProgressAttr>(Caller, Callee);
       }
     ```
-  - 被调用者的别名分析结果（用于优化）：具体有什么优化 ？
+  - 被调用者的别名分析结果是否需要传 ？
     - **保留** 
     - 别名分析的作用：内联时通过AA，给内存访问添加 alias.scope / noalias数据，消除冗余内存加载；
     - llvm中大部分场景会传入别名分析，因内联时利用 AA 为内存访问添加 alias.scope / noalias 元数据，让后续优化更激进地消除冗余内存访问。
