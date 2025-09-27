@@ -52,13 +52,27 @@
   - **保留参数**，ProfileSummaryAnalysis 会将前端生成的 .profdata 文件解析为 Module 级元数据，并将其缓存为「函数冷热状态、基本块（BB）执行次数、调用边权重」等信息；需确认这部分信息是从哪里获取，反馈优化先采集生成.profdata；建议保留这部分保留这部分逻辑。
 - comdat函数是否需要考虑
   - **不保留**
-  - Jvm里面也存在模板函数，只要存在模板函数就会生成带有comdat属性的函数(见下面例子)。
+  - 链接阶段，用于处理不同文件同名符号场景。
+  ```
+
+inline const char* hello() { return "Hello,World!"; }
+void foo() { printf("%s: %s\n", __FILE__, hello()); }
+int main() {
+  return 0;
+}
+
+//--- b.cpp
+inline const char* hello() { return "Hello,World!"; }
+void bar() { printf("%s: %s\n", __FILE__, hello()); }
+
+// clang a.cpp b.cpp -o a.out
+  ```
   - 删除 COMDAT 函数时，必须看整个组是否全dead: 因为链接器只允许 `全组一起留或一起删`；只要组里还有一个活符号，整个组就必须保留，否则链接阶段会报COMDAT 折叠失败/多重定义。[出处](https://llvm.org/docs/LangRef.html#comdat))
   - [Learn COMDAT with inline functions](https://enna1.github.io/post/learn-comdat-with-inline-functions/)
   ![image](/uploads/c8c65b97-ec95-47d2-affb-1efda9100058/1758853449097.png '1758853449097.png')
   - 那JIT编译器是否需要考虑comdat函数？：C1/C2 只在单个字节码内做优化，不会把多个.class 合并成一个大目标文件，不需要链接器参与。
   - 下面是模板函数例子，生成4个带有comdat属性的函数，_Z3addIiET_S0_S0_、 _Z3addIfET_S0_S0_、_Z3subIiET_S0_S0_、_Z3subIfET_S0_S0_。
-
+  - 模板函数也会生成带有comdat属性的函数(见下面例子)。
   ```
   template<typename T>
   __attribute__((always_inline))
