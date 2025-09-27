@@ -76,12 +76,11 @@
     For selection kind any, the linker may choose any COMDAT key, the choice is arbitrary.
     ```
 
-  - 删除 COMDAT 函数时，必须看整个组是否全dead: 因为链接器只允许 `全组一起留或一起删`；只要组里还有一个活符号，整个组就必须保留，否则链接阶段会报COMDAT 折叠失败/多重定义。[出处](https://llvm.org/docs/LangRef.html#comdat))
+  - 删除COMDAT函数时，必须判断其所属的整个COMDAT组是否完全无引用（全dead）：由于链接器仅允许对COMDAT组进行“整体保留”或“整体删除”的操作，只要组内存在任一活跃符号，整个组就必须保留，否则链接阶段会出现COMDAT折叠失败或多重定义的错误。
   - [Learn COMDAT with inline functions](https://enna1.github.io/post/learn-comdat-with-inline-functions/)
   ![image](/uploads/c8c65b97-ec95-47d2-affb-1efda9100058/1758853449097.png '1758853449097.png')
-  - 那JIT编译器是否需要考虑comdat函数？：C1/C2 只在单个字节码内做优化，不会把多个.class 合并成一个大目标文件，不需要链接器参与。
-  - 下面是模板函数例子，生成4个带有comdat属性的函数，_Z3addIiET_S0_S0_、 _Z3addIfET_S0_S0_、_Z3subIiET_S0_S0_、_Z3subIfET_S0_S0_。
-  - 模板函数也会生成带有comdat属性的函数(见下面例子)。
+  - JIT 编译器无需考虑：C1/C2 仅在单个字节码内优化，不合并多个.class为目标文件，无链接器参与过程；
+  - 补充模板函数示例：模板函数会生成带 COMDAT 属性的函数（如add<int>()对应_Z3addIiET_S0_S0_，add<float>()对应_Z3addIfET_S0_S0_），同模板不同类型实例归为不同COMDAT组；
   ```
   template<typename T>
   __attribute__((always_inline))
@@ -97,7 +96,7 @@
   int k = sub<int>(1,2);
   float i = sub<float>(3.0, 4.0);
   ```
-  模板函数IR，add、sub被标记为comdat函数, 其中_Z3addIiET_S0_S0_、 _Z3addIfET_S0_S0_为一组；_Z3subIiET_S0_S0_、_Z3subIfET_S0_S0_为一组。
+  模板函数IR，add、sub被标记为comdat函数, 其中_Z3addIiET_S0_S0_、 _Z3addIfET_S0_S0_为不同组；
   ```
   $_Z3addIiET_S0_S0_ = comdat any
 
@@ -167,16 +166,11 @@
   bool InsertLifetime = false, // 是否插入变量生命周期标记（辅助内存优化）
   Function *ForwardVarArgsTo = nullptr // 可变参数转发目标（特殊场景）
   )
-
-  alwaysinline 传入的额外参数的解释：
-  1、属性合并：将被调用函数的属性（如 alwaysinline、noreturn、内存属性等）与调用者的属性进行合并，当前场景下应该无需使用。
-  2、别名分析：若调用时传入 & GetAAR (F)，会提供被调用者的别名分析结果（AAResults），内联过程中可借助这些信息更精准地分析内存操作的依赖关系（例如判断两个指针是否指向同一内存），需结合当前场景判断是否需要。
-  3、变量生命周期标记：会在被调用函数的局部变量作用域开始和结束时，插入 llvm.lifetime.start/end 指令，以帮助编译器识别变量的存活范围。
   ```
   - MergeAttributes是否需要设置为true ? (合并调用者与被调用者的属性) 属性冲突如何解决 ?
     - **设置True**
     - llvm内部大部分调用场景会将该参数设置为true
-    - 不处理 开发者自定义的函数属性（如 "lower-phase"="0"），仅处理系统属性：
+    - 仅处理系统属性，不处理 开发者自定义的函数属性（如 "lower-phase"="0"）
     - setAND<Attr>：表示 caller 和 callee 都必须具备该属性，结果才保留。
     - setOR<Attr>：表示只要 caller 或 callee 有一个具备该属性，结果就保留。
     
