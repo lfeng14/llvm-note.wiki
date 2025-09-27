@@ -1,0 +1,202 @@
+- 测试用例添加noinline属性
+  - **已增加**
+- 删除函数是否需要增加判断: F.isDefTriviallyDead()
+  - **不保留**
+  - 在llvm内，internal函数(static类型)类型内联后，是可以删除的；dso_local类型内联后没法删除；
+  - 确认点：jdk内部是否也有这些类型 ？ 删除前，需确认bytecode内函数是否被其他byte引用
+  - isDefTriviallyDead函数实现，当前函数类型是ExternalLinkage，第一个卫语句就返回，无法删除。
+  ```
+  bool Function::isDefTriviallyDead() const {
+  // Check the linkage
+  if (!hasLinkOnceLinkage() && !hasLocalLinkage() &&
+      !hasAvailableExternallyLinkage())
+    return false;
+    
+  // Check if the function is used by anything other than a blockaddress.
+  for (const User *U : users())
+    if (!isa<BlockAddress>(U))
+      return false;
+  return true;
+  }
+  ```
+  函数链接类型：
+  ```
+    enum LinkageTypes {
+    ExternalLinkage = 0,///< Externally visible function  默认函数类型
+    AvailableExternallyLinkage, ///< Available for inspection, not emission.
+    LinkOnceAnyLinkage, ///< Keep one copy of function when linking (inline)
+    LinkOnceODRLinkage, ///< Same, but only replaced by something equivalent.
+    WeakAnyLinkage,     ///< Keep one copy of named function when linking (weak)
+    WeakODRLinkage,     ///< Same, but only replaced by something equivalent.
+    AppendingLinkage,   ///< Special purpose, only applies to global arrays
+    InternalLinkage,    ///< Rename collisions when linking (static functions).  Static 函数类型
+    PrivateLinkage,     ///< Like Internal, but omit from symbol table.
+    ExternalWeakLinkage,///< ExternalWeak linkage description.
+    CommonLinkage       ///< Tentative definitions.
+    };
+  ```
+  ```
+  ; Function Attrs: alwaysinline mustprogress nounwind uwtable vscale_range(1,16)
+  define internal noundef i32 @_ZL9add_consti(i32 noundef %0) #0 {
+    %2 = alloca i32, align 4
+    ret i32 %6
+  }
+
+  ; Function Attrs: mustprogress noinline nounwind optnone uwtable vscale_range(1,16)
+  define dso_local void @_Z4funcv() #1 {
+    ret void
+  }
+  ```
+- comdat函数是否需要考虑
+  - 结论: 不需要保留，Jvm里面也存在模板函数，只要存在模板函数就会生成带有comdat属性的函数(见下面例子)。
+  - 删除 COMDAT 函数时，必须看整个组是否全死——因为链接器只允许‘全组一起留或一起删；只要组里还有一个活符号，整个组就必须保留，否则链接阶段会报COMDAT 折叠失败/多重定义。[出处](https://llvm.org/docs/LangRef.html#comdat))
+  - [Learn COMDAT with inline functions](https://enna1.github.io/post/learn-comdat-with-inline-functions/)
+  ![image](/uploads/c8c65b97-ec95-47d2-affb-1efda9100058/1758853449097.png '1758853449097.png')
+  - 那JIT编译器是否需要考虑comdat函数？：C1/C2 只在单个字节码内做优化，不会把多个 .class 合并成一个大目标文件，也就没有传统链接器参与。
+  - 下面是模板函数例子，生成4个带有comdat属性的函数，_Z3addIiET_S0_S0_、 _Z3addIfET_S0_S0_、_Z3subIiET_S0_S0_、_Z3subIfET_S0_S0_。
+
+  ```
+  template<typename T>
+  __attribute__((always_inline))
+  T add(T a, T b) { return a + b; }
+
+
+  template<typename T>
+  T sub(T a, T b) { return a + b; }
+
+  int x = add<int>(1, 2);
+  int y = add<int>(2,3);
+  float z = add<float>(3.0, 4.0);
+  int k = sub<int>(1,2);
+  float i = sub<float>(3.0, 4.0);
+  ```
+  模板函数IR，add、sub被标记为comdat函数, 其中_Z3addIiET_S0_S0_、 _Z3addIfET_S0_S0_为一组；_Z3subIiET_S0_S0_、_Z3subIfET_S0_S0_为一组。
+  ```
+  $_Z3addIiET_S0_S0_ = comdat any
+
+  $_Z3addIfET_S0_S0_ = comdat any
+
+  $_Z3subIiET_S0_S0_ = comdat any
+
+  $_Z3subIfET_S0_S0_ = comdat any
+
+  ; Function Attrs: mustprogress noinline nounwind optnone uwtable vscale_range(1,16)
+  define linkonce_odr dso_local noundef i32 @_Z3addIiET_S0_S0_(i32 noundef %0, i32 noundef %1) #1 comdat {
+    %3 = alloca i32, align 4
+    %4 = alloca i32, align 4
+    store i32 %0, ptr %3, align 4
+    store i32 %1, ptr %4, align 4
+    %5 = load i32, ptr %3, align 4
+    %6 = load i32, ptr %4, align 4
+    %7 = add nsw i32 %5, %6
+    ret i32 %7
+  }
+
+  ; Function Attrs: mustprogress noinline nounwind optnone uwtable vscale_range(1,16)
+  define linkonce_odr dso_local noundef float @_Z3addIfET_S0_S0_(float noundef %0, float noundef %1) #1 comdat {
+    %3 = alloca float, align 4
+    %4 = alloca float, align 4
+    store float %0, ptr %3, align 4
+    store float %1, ptr %4, align 4
+    %5 = load float, ptr %3, align 4
+    %6 = load float, ptr %4, align 4
+    %7 = fadd contract float %5, %6
+    ret float %7
+  }
+  
+  ; Function Attrs: mustprogress noinline nounwind optnone uwtable vscale_range(1,16)
+  define linkonce_odr dso_local noundef i32 @_Z3subIiET_S0_S0_(i32 noundef %0, i32 noundef %1) #1 comdat {
+    %3 = alloca i32, align 4
+    %4 = alloca i32, align 4
+    store i32 %0, ptr %3, align 4
+    store i32 %1, ptr %4, align 4
+    %5 = load i32, ptr %3, align 4
+    %6 = load i32, ptr %4, align 4
+    %7 = add nsw i32 %5, %6
+    ret i32 %7
+  }
+
+  ; Function Attrs: mustprogress noinline nounwind optnone uwtable vscale_range(1,16)
+  define linkonce_odr dso_local noundef float @_Z3subIfET_S0_S0_(float noundef %0, float noundef %1) #1 comdat {
+    %3 = alloca float, align 4
+    %4 = alloca float, align 4
+    store float %0, ptr %3, align 4
+    store float %1, ptr %4, align 4
+    %5 = load float, ptr %3, align 4
+    %6 = load float, ptr %4, align 4
+    %7 = fadd contract float %5, %6
+    ret float %7
+  }
+  ```
+  
+- inlineFunction函数4个入参确认
+  ```
+  inline函数入参含义：
+  InlineFunction(
+  CallBase &CB, // 要内联的调用指令
+  InlineFunctionInfo &IFI, // 内联过程的信息/状态记录
+  bool MergeAttributes = false, // 是否合并调用者与被调用者的属性
+  AAResults *CalleeAAR = nullptr,// 被调用者的别名分析结果（用于优化）
+  bool InsertLifetime = false, // 是否插入变量生命周期标记（辅助内存优化）
+  Function *ForwardVarArgsTo = nullptr // 可变参数转发目标（特殊场景）
+  )
+
+  alwaysinline 传入的额外参数的解释：
+  1、属性合并：将被调用函数的属性（如 alwaysinline、noreturn、内存属性等）与调用者的属性进行合并，当前场景下应该无需使用。
+  2、别名分析：若调用时传入 & GetAAR (F)，会提供被调用者的别名分析结果（AAResults），内联过程中可借助这些信息更精准地分析内存操作的依赖关系（例如判断两个指针是否指向同一内存），需结合当前场景判断是否需要。
+  3、变量生命周期标记：会在被调用函数的局部变量作用域开始和结束时，插入 llvm.lifetime.start/end 指令，以帮助编译器识别变量的存活范围。
+  ```
+  - MergeAttributes是否需要设置为true ? (合并调用者与被调用者的属性) 属性冲突如何解决 ?
+    - 建议设置True
+    - llvm内部大部分调用场景会将该参数设置为true
+    - 不处理 开发者自定义的函数属性（如 "lower-phase"="0"），仅处理系统属性：
+    - setAND<Attr>：表示 caller 和 callee 都必须具备该属性，结果才保留。
+    - setOR<Attr>：表示只要 caller 或 callee 有一个具备该属性，结果就保留。
+    
+    - 验证结果：
+        ```
+        ; Caller has:
+        attributes #0 = { "lower-phase"="1" }
+
+        ; Callee has:
+        attributes #1 = { "lower-phase"="0" }
+        ```
+        内联后：
+        ```
+  		; Resulting caller still has:
+        attributes #0 = { "lower-phase"="1" }
+        ```
+    - 源码：
+    ```
+      if (MergeAttributes)
+      AttributeFuncs::mergeAttributesForInlining(*Caller, *CalledFunc);
+  
+      static inline void mergeFnAttrs(Function &Caller,
+                                  const Function &Callee) {
+      setAND<LessPreciseFPMADAttr>(Caller, Callee);
+      setAND<NoInfsFPMathAttr>(Caller, Callee);
+      setAND<NoNansFPMathAttr>(Caller, Callee);
+      setAND<ApproxFuncFPMathAttr>(Caller, Callee);
+      setAND<NoSignedZerosFPMathAttr>(Caller, Callee);
+      setAND<UnsafeFPMathAttr>(Caller, Callee);
+      setOR<NoImplicitFloatAttr>(Caller, Callee);
+      setOR<NoJumpTablesAttr>(Caller, Callee);
+      setOR<ProfileSampleAccurateAttr>(Caller, Callee);
+      setOR<SpeculativeLoadHardeningAttr>(Caller, Callee);
+      adjustCallerSSPLevel(Caller, Callee);
+      adjustCallerStackProbes(Caller, Callee);
+      adjustCallerStackProbeSize(Caller, Callee);
+      adjustMinLegalVectorWidth(Caller, Callee);
+      adjustNullPointerValidAttr(Caller, Callee);
+      setAND<MustProgressAttr>(Caller, Callee);
+      }
+    ```
+  - 被调用者的别名分析结果（用于优化）：具体有什么优化 ？
+    - **保留：** 
+    - 别名分析的作用：内联时通过AA，给内存访问添加 alias.scope / noalias数据，消除冗余内存加载；
+    - llvm中大部分场景会传入别名分析，因内联时利用 AA 为内存访问添加 alias.scope / noalias 元数据，让后续优化更激进地消除冗余内存访问。
+    - llvm也有不传别名分析参数时候，因为内联函数比较确定，没内存访问，可供 AA 去描述或优化
+    ![image](/uploads/3c0df242-ff5c-44f0-aa0d-125a25e72e16/1758958353052.png '1758958353052.png')
+  - 是否插入变量生命周期标记（辅助内存优化）？
+    - 保留该参数
+    - 给被内联函数里的static alloca补插 llvm.lifetime.start/llvm.lifetime.end，并把作用域绑定到 caller 的当前基本块  
