@@ -48,11 +48,12 @@
   }
   ```
 - comdat函数是否需要考虑
-  - 结论: 不需要保留，Jvm里面也存在模板函数，只要存在模板函数就会生成带有comdat属性的函数(见下面例子)。
-  - 删除 COMDAT 函数时，必须看整个组是否全死——因为链接器只允许‘全组一起留或一起删；只要组里还有一个活符号，整个组就必须保留，否则链接阶段会报COMDAT 折叠失败/多重定义。[出处](https://llvm.org/docs/LangRef.html#comdat))
+  - 不保留
+  - Jvm里面也存在模板函数，只要存在模板函数就会生成带有comdat属性的函数(见下面例子)。
+  - 删除 COMDAT 函数时，必须看整个组是否全dead: 因为链接器只允许 `全组一起留或一起删`；只要组里还有一个活符号，整个组就必须保留，否则链接阶段会报COMDAT 折叠失败/多重定义。[出处](https://llvm.org/docs/LangRef.html#comdat))
   - [Learn COMDAT with inline functions](https://enna1.github.io/post/learn-comdat-with-inline-functions/)
   ![image](/uploads/c8c65b97-ec95-47d2-affb-1efda9100058/1758853449097.png '1758853449097.png')
-  - 那JIT编译器是否需要考虑comdat函数？：C1/C2 只在单个字节码内做优化，不会把多个 .class 合并成一个大目标文件，也就没有传统链接器参与。
+  - 那JIT编译器是否需要考虑comdat函数？：C1/C2 只在单个字节码内做优化，不会把多个.class 合并成一个大目标文件，不需要链接器参与。
   - 下面是模板函数例子，生成4个带有comdat属性的函数，_Z3addIiET_S0_S0_、 _Z3addIfET_S0_S0_、_Z3subIiET_S0_S0_、_Z3subIfET_S0_S0_。
 
   ```
