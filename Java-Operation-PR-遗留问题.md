@@ -2,7 +2,7 @@
   - **已增加**
 - 删除函数是否需要增加判断: F.isDefTriviallyDead()
   - **不保留**
-  - isDefTriviallyDead函数实现: 当函数类型是ExternalLinkage，第一个卫语句就返回，导致无法删除。
+  - isDefTriviallyDead函数实现: 当函数类型是ExternalLinkage，第一个卫语句就返回，导致指定phase函数 无法删除。
   ```
   bool Function::isDefTriviallyDead() const {
   // Check the linkage
@@ -17,8 +17,7 @@
   return true;
   }
   ```
-  - 在llvm内，internal类型函数(属于static函数)被内联后，函数可以删除；但dso_local类型(不加static)函数被内联后没法删除；
-  - 确认点：jdk内部是否也有这些类型 ？ 需确认bytecode内函数是否被其他bytecode引用
+  - 我理解JDK处理的函数类型是ExternalLinkage，但又要支持删除
   - 函数链接类型：
   ```
     enum LinkageTypes {
