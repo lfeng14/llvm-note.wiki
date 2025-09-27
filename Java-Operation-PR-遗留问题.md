@@ -46,6 +46,9 @@
     ret void
   }
   ```
+- 初始化InlineFunctionInfo IFI(GetAssumptionCache, &PSI, nullptr, nullptr);是否需要GetAssumptionCache ？
+  - AssumptionCache 是「当前函数入口处恒真条件」的缓存；内联时会将被调用函数的恒真条件复制到调用者中，这有助于死代码消除、常量折叠与属性推断。
+  - ProfileSummaryAnalysis 会将前端生成的 .profdata 文件解析为 Module 级元数据，并将其缓存为「函数冷热状态、基本块（BB）执行次数、调用边权重」等信息；需确认这部分信息是从获取，正常需要先采集生成.profdata；但JIT里没该步骤。
 - comdat函数是否需要考虑
   - **不保留**
   - Jvm里面也存在模板函数，只要存在模板函数就会生成带有comdat属性的函数(见下面例子)。
