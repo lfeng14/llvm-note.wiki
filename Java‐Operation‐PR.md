@@ -3,7 +3,8 @@
 - 是否保留F.removeDeadConstantUsers(); 
   - 保留
   - 示例：测试用例：llvm/test/Transforms/Inline/always-inline.ll
-  - 执行会删除中间constant值(i64 ptrtoint (ptr @inner9b to i64))
+  - removeDeadConstantUsers执行时会删除中间常量值(i64 ptrtoint (ptr @inner9b to i64))  
+  - 这会影响后续对isDefTriviallyDead函数的判断：inner9b.users()是否为空，将决定是否删除inner9b函数。
     ```
     define internal void @inner9b(i64 %b) alwaysinline {
         entry:
