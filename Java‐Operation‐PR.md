@@ -1,7 +1,7 @@
 - 测试用例添加noinline属性
   - **已增加**
 - 是否保留F.removeDeadConstantUsers(); 
-  - 保留
+  - **保留**
   - 示例：测试用例：llvm/test/Transforms/Inline/always-inline.ll
   - removeDeadConstantUsers执行时会删除中间常量值(i64 ptrtoint (ptr @inner9b to i64))  
   - 这会影响后续对isDefTriviallyDead函数的判断：inner9b.users()是否为空，将决定是否删除inner9b函数。
