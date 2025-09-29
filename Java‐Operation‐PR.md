@@ -1,5 +1,26 @@
 - 测试用例添加noinline属性
   - **已增加**
+- 是否保留F.removeDeadConstantUsers(); 
+  - 保留
+  - 示例：测试用例：llvm/test/Transforms/Inline/always-inline.ll
+  - 执行会删除中间constant值(i64 ptrtoint (ptr @inner9b to i64))
+    ```
+    define internal void @inner9b(i64 %b) alwaysinline {
+        entry:
+        ret void
+    }
+    define void @outer9() {
+        entry:
+        %sink = alloca i1
+        %cmp = icmp eq i64 ptrtoint (ptr @inner9a to i64), ptrtoint(ptr @dummy9 to i64)
+        store volatile i1 %cmp, ptr %sink
+        call void @inner9a(i1 false)
+
+        call void @inner9b(i64 ptrtoint (ptr @inner9b to i64))
+
+        ret void
+    }
+    ```
 - 删除函数前 是否需要 判断: F.isDefTriviallyDead()
   - **不保留**
   - isDefTriviallyDead函数实现: 当函数类型是ExternalLinkage，第一个卫语句就返回，导致指定phase函数 无法删除。
