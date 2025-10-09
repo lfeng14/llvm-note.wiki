@@ -40,7 +40,7 @@
   return true;
   }
   ```
-  - 我理解JDK处理的函数类型是ExternalLinkage，但又要支持删除
+  - JDK处理的函数类型是ExternalLinkage，但又要支持内联后删除
   - 函数链接类型：
   ```
     enum LinkageTypes {
