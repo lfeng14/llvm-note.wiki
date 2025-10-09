@@ -242,7 +242,6 @@
     - 别名分析的作用：内联时通过AA，给内存访问添加 alias.scope / noalias数据，消除冗余内存加载；
     - llvm中大部分场景会传入别名分析，内联时可以通过AA为内存访问添加alias.scope/noalias元数据，让后续优化更激进地消除冗余内存访问。
     - llvm也有不传别名分析参数时候，因为内联函数比较确定，不需要AA信息。
-    ![image](/uploads/3c0df242-ff5c-44f0-aa0d-125a25e72e16/1758958353052.png '1758958353052.png')
   - 是否插入变量生命周期标记（辅助内存优化）？
     - **设置为true**
     - 给被内联函数里的static alloca补插 llvm.lifetime.start/llvm.lifetime.end，并把作用域绑定到 caller 的当前基本块  
