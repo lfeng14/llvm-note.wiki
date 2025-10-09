@@ -102,7 +102,7 @@
 
   - filterDeadComdatFunctions(InlinedComdatFunctions)函数作用：删除COMDAT函数时，必须判断其所属的整个COMDAT组是否完全无引用（全dead）：链接器仅允许对COMDAT组进行“整体保留”或“整体删除”的操作，只要组内存在任一活跃符号，整个组就必须保留，否则链接阶段会出现COMDAT折叠失败或多重定义的错误。
   - [Learn COMDAT with inline functions](https://enna1.github.io/post/learn-comdat-with-inline-functions/)
-  ![image](/uploads/c8c65b97-ec95-47d2-affb-1efda9100058/1758853449097.png '1758853449097.png')
+  
   - JIT 编译器无需考虑：C1/C2 仅在单个字节码内优化，不合并多个.class为目标文件，无链接器参与过程；
 - 初始化InlineFunctionInfo IFI()，是否需要GetAssumptionCache、ProfileSummaryAnalysis ？
   - **保留参数**，AssumptionCache 内联时会将被调用函数的恒真条件复制到调用者中，这有助于死代码消除、常量折叠与属性推断。
