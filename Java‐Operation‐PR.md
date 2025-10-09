@@ -3,8 +3,6 @@
 - 是否保留F.removeDeadConstantUsers(); 
   - **保留**
   - 示例：测试用例：llvm/test/Transforms/Inline/always-inline.ll
-  - removeDeadConstantUsers执行时会删除中间常量值(i64 ptrtoint (ptr @inner9b to i64))  
-  - 这会影响后续对isDefTriviallyDead函数的判断：inner9b.users()是否为空，将决定是否删除inner9b函数。
     ```
     define internal void @inner9b(i64 %b) alwaysinline {
         entry:
@@ -22,6 +20,9 @@
         ret void
     }
     ```
+  - removeDeadConstantUsers执行时会删除中间常量值(i64 ptrtoint (ptr @inner9b to i64))  
+  - 影响：isDefTriviallyDead函数的判断：inner9b.users()是否为空，将决定是否删除inner9b函数。
+
 - 删除函数前 是否需要 判断: F.isDefTriviallyDead()
   - **不保留**
   - isDefTriviallyDead函数实现: 当函数类型是ExternalLinkage，第一个卫语句就返回，导致指定phase函数 无法删除。
