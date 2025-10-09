@@ -181,7 +181,7 @@
 - 初始化InlineFunctionInfo IFI()，是否需要GetAssumptionCache、ProfileSummaryAnalysis ？
   - **保留参数**，AssumptionCache 内联时会将被调用函数的恒真条件复制到调用者中，这有助于死代码消除、常量折叠与属性推断。
   - **保留参数**，ProfileSummaryAnalysis 会将前端生成的 .profdata 文件解析为 Module 级元数据，并将其缓存为「函数冷热状态、基本块（BB）执行次数、调用边权重」等信息；需确认这部分信息是从哪里获取，反馈优化先采集生成.profdata；建议保留这部分保留这部分逻辑。
-- inlineFunction函数4个入参确认
+- inlineFunction函数3个入参确认
   ```
   inline函数入参含义：
   InlineFunction(
