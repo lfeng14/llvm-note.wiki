@@ -180,7 +180,7 @@
   ```
 - 初始化InlineFunctionInfo IFI()，是否需要GetAssumptionCache、ProfileSummaryAnalysis ？
   - **保留参数**，AssumptionCache 内联时会将被调用函数的恒真条件复制到调用者中，这有助于死代码消除、常量折叠与属性推断。
-  - **保留参数**，ProfileSummaryAnalysis 会将前端生成的 .profdata 文件解析为 Module 级元数据，并将其缓存为「函数冷热状态、基本块（BB）执行次数、调用边权重」等信息；需确认这部分信息是从哪里获取，反馈优化先采集生成.profdata；建议保留这部分保留这部分逻辑。
+  - **保留参数**，ProfileSummaryAnalysis 会将前端生成的 .profdata 文件解析为 Module 级元数据，并将其缓存为「函数冷热状态、基本块（BB）执行次数、调用边权重 等信息；需确认这部分信息是从哪里获取，反馈优化先采集生成.profdata；建议保留这部分保留这部分逻辑。
 - inlineFunction函数3个入参确认
   ```
   inline函数入参含义：
@@ -193,7 +193,7 @@
   )
   ```
   - MergeAttributes是否需要设置为true ? (合并调用者与被调用者的属性) 属性冲突如何解决 ?
-    - **设置True**
+    - **设置False**
     - llvm内部大部分调用场景会将该参数设置为true
     - 仅处理系统属性，不处理 开发者自定义的函数属性（如 "lower-phase"="0"）
     - setAND<Attr>：表示 caller 和 callee 都必须具备该属性，结果才保留。
@@ -241,7 +241,7 @@
     - **保留** 
     - 别名分析的作用：内联时通过AA，给内存访问添加 alias.scope / noalias数据，消除冗余内存加载；
     - llvm中大部分场景会传入别名分析，内联时可以通过AA为内存访问添加alias.scope/noalias元数据，让后续优化更激进地消除冗余内存访问。
-    - llvm也有不传别名分析参数时候，因为内联函数比较确定，没内存访问
+    - llvm也有不传别名分析参数时候，因为内联函数比较确定，不需要AA信息。
     ![image](/uploads/3c0df242-ff5c-44f0-aa0d-125a25e72e16/1758958353052.png '1758958353052.png')
   - 是否插入变量生命周期标记（辅助内存优化）？
     - **设置为true**
