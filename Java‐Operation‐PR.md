@@ -71,9 +71,13 @@
   }
   ```
   - 【新增】blockaddress: 相关用例llvm/test/Transforms/GlobalOpt/deadfunction.ll
-    blockaddress用于初始化全局变量时获取BB块地址：@test.x = internal unnamed_addr constant [3 x ptr] [ptr blockaddress(@test, %a), ptr blockaddress(@test, %b), ptr blockaddress(@test, %c)], align 16
+     blockaddress用于获取BB块地址：
+     ```
+     @test.x = internal unnamed_addr constant [3 x ptr] [ptr blockaddress(@test, %a), ptr blockaddress(@test, %b), ptr blockaddress(@test, %c)], align 16
+     ```
     让 LLVM 能够把“基本块的入口地址”当成 编译期常量 来使用，是实现跳转表、标签值、异常/coroutine 分派等机制。
-    blockaddress引用某函数BB块地址时，llvm是允许删除的；建议增加判断：F.user_empty() or all user is block address，触发删除F.
+    llvm的做法是：blockaddress引用某函数F的BB块地址时，允许删除的F；
+    **建议增加判断**：F.user_empty() or all user is block address，触发删除F.
 - comdat函数是否需要考虑
   - **不保留**
   - 链接阶段，用于处理不同文件同名符号场景。
@@ -124,6 +128,10 @@
   ```
   - MergeAttributes是否需要设置为true ? (合并调用者与被调用者的属性) 属性冲突如何解决 ?
     - **设置False**
+    - 【新增】相关用例 llvm/test/Transforms/Inline/always-inline-attr.ll
+       caller attr: min-legal-vector-width"="128"
+       callee attr: min-legal-vector-width"="512"
+       内联时选取最大值，保证功能没问题；
     - llvm内部大部分调用场景会将该参数设置为true
     - 仅处理系统属性，不处理 开发者自定义的函数属性（如 "lower-phase"="0"）
     - setAND<Attr>：表示 caller 和 callee 都必须具备该属性，结果才保留。
