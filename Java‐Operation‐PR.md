@@ -70,6 +70,10 @@
     ret void
   }
   ```
+  - 【新增】blockaddress: 相关用例llvm/test/Transforms/GlobalOpt/deadfunction.ll
+    blockaddress用于初始化全局变量时获取BB块地址：@test.x = internal unnamed_addr constant [3 x ptr] [ptr blockaddress(@test, %a), ptr blockaddress(@test, %b), ptr blockaddress(@test, %c)], align 16
+    让 LLVM 能够把“基本块的入口地址”当成 编译期常量 来使用，是实现跳转表、标签值、异常/coroutine 分派等机制。
+    blockaddress引用某函数BB块地址时，llvm是允许删除的；建议增加判断：F.user_empty() or all user is block address，触发删除F.
 - comdat函数是否需要考虑
   - **不保留**
   - 链接阶段，用于处理不同文件同名符号场景。
