@@ -1,4 +1,4 @@
-
+- 编译[H2BLB] Hook up the target registry](https://github.com/PacktPublishing/LLVM-Code-Generation-by-example/commit/25fb59788692ab417559d8c90069ff75fb927ac9)输出
 ```
 llc --version
 LLVM (http://llvm.org/):
@@ -23,3 +23,4 @@ LLVM (http://llvm.org/):
     h2blb       - How to build an LLVM backend by example
 
 ```
+- 或者直接看每个commit的测试用例
