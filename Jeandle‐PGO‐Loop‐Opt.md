@@ -1,12 +1,197 @@
-##### Jeadnle有哪些基于PGO的Loop优化
-- x
-- x
-##### trip count介绍
-\[
-\text{Trip Count} \approx \frac{\text{回边权重}}{\text{退出权重}} \quad (\text{即 } \frac{backedge}{exit})
-\]
-- trip count（循环迭代次数）影响它们的收益评估，但不是它们成立的前提条件。
+##### HotSpot C2有哪些基于PGO的Loop优化
+C2 的循环优化从字节码解析阶段开始利用 Profile（MDO），贯穿 Loop 分析、Unroll、Peeling、RCE、Unswitch 等整个优化流水线。
+
+###### 1. Profile 注入 IR
+
+字节码解析阶段将 MDO 中的 taken/not-taken 计数写入 `IfNode::_prob` 和 `IfNode::_fcnt`。
+
+* `Parse::dynamic_branch_prediction()`
+* `Parse::branch_prediction()`
+
+作用：
+
+* 计算分支概率（Branch Probability）
+* 计算执行频次（Execution Frequency）
+* 为后续所有 Loop PGO 优化提供基础数据
+
+---
+
+###### 2. Trip Count 估算
+
+`PhaseIdealLoop` 构建 `IdealLoopTree` 后，通过 Profile 估算循环平均迭代次数（Trip Count）。
+
+* `IdealLoopTree::compute_profile_trip_cnt()`
+
+作用：
+
+* 推导平均迭代次数
+* 决定是否拆分为 Pre/Main/Post Loop
+* 为 Unroll、Peeling、RCE 提供成本模型输入
+
+---
+
+###### 3. Loop Unroll（循环展开）
+
+* `policy_maximally_unroll()`
+* `policy_unroll()`
+
+利用 Trip Count：
+
+* 小循环 → 完全展开（Full Unroll）
+* 普通循环 → 2x/4x Unroll
+* 控制展开后的 Node Budget
+* 配合 SLP/Vectorization 提升并行度
+
+---
+
+###### 4. Loop Peeling（循环剥离）
+
+* `policy_peeling()`
+* `do_peeling()`
+
+作用：
+
+* 将第一次迭代单独剥离
+* 消除循环头部冷分支
+* 将稳定成立的条件转换为 Loop Predicate
+
+收益：
+
+```text
+Loop 内分支
+↓
+Loop 外一次检查
+↓
+Loop Body 更干净
+```
+
+---
+
+###### 5. Range Check Elimination（RCE）+ Loop Predicate
+
+核心文件：
+
+* `loopPredicate.cpp`
+* `policy_range_check()`
+
+作用：
+
+* 将 Range Check / Null Check 提升到循环入口
+* 利用 Profile 判断检查是否几乎总成功
+* 主循环中彻底消除边界检查
+
+失败时：
+
+```text
+Profile Guard
+    ↓
+Deoptimization
+    ↓
+Interpreter / Recompile
+```
+
+与 Jeandle 中：
+
+* Reason_profile_predicated
+* Reason_unstable_if
+
+属于同类设计思想。
+
+---
+
+###### 6. Loop Unswitch（循环外提）
+
+作用：
+
+将循环内的 Loop-Invariant Branch 提到循环外：
+
+```c
+for (...) {
+    if (flag) ...
+}
+```
+
+↓
+
+```c
+if (flag)
+    for (...)
+else
+    for (...)
+```
+
+Profile 用于：
+
+* 判断是否值得复制循环体
+* 选择 Hot Path
+* 优化 Block Layout
+
+---
+
+###### 7. Counted Loop Limit Check 消除
+
+通过：
+
+* `insert_pre_post_loops()`
+
+将：
+
+```c
+i < limit
+```
+
+从 Main Loop 中移出：
+
+```text
+Pre Loop
+    ↓
+Main Loop（无 Limit Check）
+    ↓
+Post Loop
+```
+
+Profile Trip Count 用于决定：
+
+* 是否拆分循环
+* 是否保留零次迭代保护
+* Unroll 因子选择
+
+---
+
+###### 一句话总结
+
+C2 的 PGO Loop 优化本质是：
+
+```text
+MDO Profile
+      ↓
+Branch Probability
+      ↓
+Trip Count Estimation
+      ↓
+Unroll / Peel / Unswitch
+      ↓
+RCE / Loop Predicate
+      ↓
+更少分支、更少检查、更高向量化机会
+```
+
+其中 **Trip Count 是整个 Loop Cost Model 的核心输入**，决定 Unroll、Peeling、RCE 和 Counted Loop 拆分是否值得执行。
+
+PGO只是需要latch BB的branch weigths metadata ?
+trip count（循环迭代次数）影响它们的收益评估，但不是它们成立的前提条件。
+
+$$ \text{Trip Count} \approx \frac{\text{回边权重}}{\text{退出权重}} \quad (\text{即 } \frac{backedge}{exit}) $$
+
+回边权重、推出边权重对应：branch weigths metadata
+```
+...
+br i1 %5, label %6, label %10, !prof !36
+...
+!36 = !{!"branch_weights", i32 1001, i32 2}
+```
 ##### 优化示例
+- 当前的jeandle已经将branch_weights传递给llvm，所以我理解不需做其他
 - Java exmpale
 ```
 public class MinLoop {
