@@ -1,8 +1,4 @@
 #### HotSpot C2有哪些基于PGO的Loop优化
-###### 一句话总结
-
-C2 的 PGO Loop 优化本质是：
-
 ```text
 MDO Profile
       ↓
@@ -191,6 +187,18 @@ Profile Trip Count 用于决定：
 
 #### 优化示例
 - 当前的jeandle已经将branch_weights传递给llvm，所以我理解不需做其他
+- C2 / LLVM PGO Loop 优化对照表
+
+| # | C2 PGO 点                                  | 侧        | 文件                                                                                                                                                                                                                             | 函数 / 类                                                                                                                                                                                                                         |
+| - | ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 | 分支预测注入                                    | JDK      | `src/hotspot/share/jeandle/jeandleAbstractInterpreter.cpp`                                                                                                                                                                     | `attach_branch_weights (L1590)`<br>`attach_switch_weights (L1617)`<br>`attach_profile_branch_weights (L2484)`<br>调用点：`do_if_branch (L1752)`、`lookup_switch (L1894)`、`table_switch (L1929)`<br>`function_entry_count` 注入 (L958) |
+| 2 | 循环识别 + trip count 估算                      | LLVM     | `llvm/lib/Analysis/LoopInfo.cpp`<br>`llvm/lib/Analysis/ScalarEvolution.cpp`<br>`llvm/lib/Analysis/BlockFrequencyInfo.cpp`<br>`llvm/lib/Analysis/BranchProbabilityInfo.cpp`<br>`llvm/include/llvm/Transforms/Utils/LoopUtils.h` | `LoopInfo`<br>`ScalarEvolution`<br>`BlockFrequencyInfo`<br>`BranchProbabilityInfo`<br>`getLoopEstimatedTripCount`                                                                                                              |
+| 3 | 循环展开 (unroll)                             | LLVM     | `llvm/lib/Transforms/Scalar/LoopUnrollPass.cpp`                                                                                                                                                                                | `LoopUnrollPass`（含 `LoopFullUnroll`）                                                                                                                                                                                           |
+| 4 | 循环剥离 (peeling)                            | LLVM     | `llvm/lib/Transforms/Utils/LoopPeel.cpp`                                                                                                                                                                                       | `peelLoop`                                                                                                                                                                                                                     |
+| 5 | Range check elimination + loop predicates | 两侧       | JDK：`src/hotspot/share/jeandle/jeandleAbstractInterpreter.cpp`<br>LLVM：`llvm/lib/Transforms/Scalar/InductiveRangeCheckElimination.cpp`<br>`llvm/lib/Transforms/Scalar/LoopPredication.cpp`                                     | JDK：`emit_profile_guard` / `emit_profile_uncommon_trap_guard (L2492+)`、`try_emit_unstable_if_trap`、`do_if_branch` RC 发射点<br>LLVM：`InductiveRangeCheckElimination`、`LoopPredication`                                            |
+| 6 | Loop unswitching                          | LLVM     | `llvm/lib/Transforms/Scalar/SimpleLoopUnswitch.cpp`                                                                                                                                                                            | `SimpleLoopUnswitchPass`                                                                                                                                                                                                       |
+| 7 | Counted loop limit check 消除               | LLVM（自动） | `llvm/lib/Transforms/Scalar/IndVarSimplify.cpp`<br>（配合 #2 ScalarEvolution + #3 unroll）                                                                                                                                         | `IndVarSimplify`                                                         
+
 - Java exmpale
 ```
 public class MinLoop {
