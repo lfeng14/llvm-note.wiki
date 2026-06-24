@@ -44,6 +44,17 @@ public class MinLoop {
     }
 }
 ```
+```
+# /tmp/jeandle_loop_check/MinLoop.java 里有三个循环
+export JAVA=/home/franz/src/jeandle-jdk/build/linux-aarch64-fastdebug/images/jdk/bin/java
+javac MinLoop.java
+$JAVA \
+  -XX:+UnlockDiagnosticVMOptions -XX:+UseJeandleCompiler \
+  -XX:+JeandleUseProfile \
+  -XX:+JeandleDumpIR -XX:JeandleDumpDirectory=./dump \
+  -XX:CompileCommand=compileonly,MinLoop::* \
+  MinLoop
+```
 - un-opt
 ```
 
@@ -313,5 +324,23 @@ attributes #2 = { nocallback nofree nosync nounwind willreturn memory(none) }
 !2 = !{!"function_entry_count", i64 1101}
 !3 = !{!"branch_weights", i32 1153, i32 1}
 !4 = !{!"branch_weights", i32 1180736, i32 1153}
+```
+- 可以看到IR 末尾attatch了循环的trip count信息，找个cpp例子验证权重信息是类似的
+```
+// loop.c
+int main() {
+    for(int i = 0; i < 1000; i++ ) {
+        // 循环体为空
+    }
+    return 0;
+}
+```
 
+```
+clang -O0 -fprofile-instr-generate -S -emit-llvm loop.c -o loop.instr.ll
+clang -O0 -fprofile-instr-generate loop.instr.ll -o loop.instr
+./loop.instr
+llvm-profdata merge -output=loop.profdata default.profraw
+clang -O0 -fprofile-instr-use=loop.profdata -S -emit-llvm loop.c -o loop.opt.ll
+cat loop.opt.ll
 ```
