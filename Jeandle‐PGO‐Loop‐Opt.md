@@ -1,3 +1,12 @@
+##### Jeadnle有哪些基于PGO的Loop优化
+- x
+- x
+##### trip count介绍
+\[
+\text{Trip Count} \approx \frac{\text{回边权重}}{\text{退出权重}} \quad (\text{即 } \frac{backedge}{exit})
+\]
+- trip count（循环迭代次数）影响它们的收益评估，但不是它们成立的前提条件。
+##### 优化示例
 - Java exmpale
 ```
 public class MinLoop {
@@ -343,4 +352,77 @@ clang -O0 -fprofile-instr-generate loop.instr.ll -o loop.instr
 llvm-profdata merge -output=loop.profdata default.profraw
 clang -O0 -fprofile-instr-use=loop.profdata -S -emit-llvm loop.c -o loop.opt.ll
 cat loop.opt.ll
+```
+
+```
+; Function Attrs: noinline nounwind optnone uwtable
+define dso_local i32 @main() #0 !prof !35 {
+  %1 = alloca i32, align 4
+  %2 = alloca i32, align 4
+  store i32 0, ptr %1, align 4
+  store i32 0, ptr %2, align 4
+  br label %3
+
+3:                                                ; preds = %7, %0
+  %4 = load i32, ptr %2, align 4
+  %5 = icmp slt i32 %4, 1000
+  br i1 %5, label %6, label %10, !prof !36
+
+6:                                                ; preds = %3
+  br label %7
+
+7:                                                ; preds = %6
+  %8 = load i32, ptr %2, align 4
+  %9 = add nsw i32 %8, 1
+  store i32 %9, ptr %2, align 4
+  br label %3, !llvm.loop !37
+
+10:                                               ; preds = %3
+  ret i32 0
+}
+
+attributes #0 = { noinline nounwind optnone uwtable "frame-pointer"="non-leaf" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="generic" "target-features"="+fp-armv8,+neon,+outline-atomics,+v8a,-fmv" }
+
+!llvm.module.flags = !{!0, !29, !30, !31, !32, !33}
+!llvm.ident = !{!34}
+
+!0 = !{i32 1, !"ProfileSummary", !1}
+!1 = !{!2, !3, !4, !5, !6, !7, !8, !9, !10, !11}
+!2 = !{!"ProfileFormat", !"InstrProf"}
+!3 = !{!"TotalCount", i64 1001}
+!4 = !{!"MaxCount", i64 1000}
+!5 = !{!"MaxInternalCount", i64 1000}
+!6 = !{!"MaxFunctionCount", i64 1}
+!7 = !{!"NumCounts", i64 2}
+!8 = !{!"NumFunctions", i64 1}
+!9 = !{!"IsPartialProfile", i64 0}
+!10 = !{!"PartialProfileRatio", double 0.000000e+00}
+!11 = !{!"DetailedSummary", !12}
+!12 = !{!13, !14, !15, !16, !17, !18, !19, !20, !21, !22, !23, !24, !25, !26, !27, !28}
+!13 = !{i32 10000, i64 1000, i32 1}
+!14 = !{i32 100000, i64 1000, i32 1}
+!15 = !{i32 200000, i64 1000, i32 1}
+!16 = !{i32 300000, i64 1000, i32 1}
+!17 = !{i32 400000, i64 1000, i32 1}
+!18 = !{i32 500000, i64 1000, i32 1}
+!19 = !{i32 600000, i64 1000, i32 1}
+!20 = !{i32 700000, i64 1000, i32 1}
+!21 = !{i32 800000, i64 1000, i32 1}
+!22 = !{i32 900000, i64 1000, i32 1}
+!23 = !{i32 950000, i64 1000, i32 1}
+!24 = !{i32 990000, i64 1000, i32 1}
+!25 = !{i32 999000, i64 1000, i32 1}
+!26 = !{i32 999900, i64 1000, i32 1}
+!27 = !{i32 999990, i64 1000, i32 1}
+!28 = !{i32 999999, i64 1000, i32 1}
+!29 = !{i32 1, !"wchar_size", i32 4}
+!30 = !{i32 8, !"PIC Level", i32 2}
+!31 = !{i32 7, !"PIE Level", i32 2}
+!32 = !{i32 7, !"uwtable", i32 2}
+!33 = !{i32 7, !"frame-pointer", i32 1}
+!34 = !{!"Ubuntu clang version 18.1.3 (1ubuntu1)"}
+!35 = !{!"function_entry_count", i64 1}
+!36 = !{!"branch_weights", i32 1001, i32 2}             <==== 格式一样，同样用于计算trip count
+!37 = distinct !{!37, !38}
+!38 = !{!"llvm.loop.mustprogress"}
 ```
