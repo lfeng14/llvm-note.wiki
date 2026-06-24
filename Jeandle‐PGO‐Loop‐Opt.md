@@ -1,4 +1,37 @@
 #### HotSpot C2有哪些基于PGO的Loop优化
+###### 一句话总结
+
+C2 的 PGO Loop 优化本质是：
+
+```text
+MDO Profile
+      ↓
+Branch Probability
+      ↓
+Trip Count Estimation
+      ↓
+Unroll / Peel / Unswitch
+      ↓
+RCE / Loop Predicate
+      ↓
+更少分支、更少检查、更高向量化机会
+```
+
+其中 **Trip Count 是整个 Loop Cost Model 的核心输入**，决定 Unroll、Peeling、RCE 和 Counted Loop 拆分是否值得执行。
+
+PGO只是需要latch BB的branch weigths metadata ?
+trip count（循环迭代次数）影响它们的收益评估，但不是它们成立的前提条件。
+
+$$ \text{Trip Count} \approx \frac{\text{回边权重}}{\text{退出权重}} \quad (\text{即 } \frac{backedge}{exit}) $$
+
+回边权重、推出边权重对应：branch weigths metadata
+```
+...
+br i1 %5, label %6, label %10, !prof !36
+...
+!36 = !{!"branch_weights", i32 1001, i32 2}
+```
+---
 C2 的循环优化从字节码解析阶段开始利用 Profile（MDO），贯穿 Loop 分析、Unroll、Peeling、RCE、Unswitch 等整个优化流水线。
 
 ###### 1. Profile 注入 IR
@@ -156,40 +189,6 @@ Profile Trip Count 用于决定：
 * 是否保留零次迭代保护
 * Unroll 因子选择
 
----
-
-###### 一句话总结
-
-C2 的 PGO Loop 优化本质是：
-
-```text
-MDO Profile
-      ↓
-Branch Probability
-      ↓
-Trip Count Estimation
-      ↓
-Unroll / Peel / Unswitch
-      ↓
-RCE / Loop Predicate
-      ↓
-更少分支、更少检查、更高向量化机会
-```
-
-其中 **Trip Count 是整个 Loop Cost Model 的核心输入**，决定 Unroll、Peeling、RCE 和 Counted Loop 拆分是否值得执行。
-
-PGO只是需要latch BB的branch weigths metadata ?
-trip count（循环迭代次数）影响它们的收益评估，但不是它们成立的前提条件。
-
-$$ \text{Trip Count} \approx \frac{\text{回边权重}}{\text{退出权重}} \quad (\text{即 } \frac{backedge}{exit}) $$
-
-回边权重、推出边权重对应：branch weigths metadata
-```
-...
-br i1 %5, label %6, label %10, !prof !36
-...
-!36 = !{!"branch_weights", i32 1001, i32 2}
-```
 #### 优化示例
 - 当前的jeandle已经将branch_weights传递给llvm，所以我理解不需做其他
 - Java exmpale
