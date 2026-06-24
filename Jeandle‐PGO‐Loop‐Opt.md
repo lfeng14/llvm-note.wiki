@@ -1,4 +1,4 @@
-##### HotSpot C2有哪些基于PGO的Loop优化
+#### HotSpot C2有哪些基于PGO的Loop优化
 C2 的循环优化从字节码解析阶段开始利用 Profile（MDO），贯穿 Loop 分析、Unroll、Peeling、RCE、Unswitch 等整个优化流水线。
 
 ###### 1. Profile 注入 IR
@@ -190,7 +190,7 @@ br i1 %5, label %6, label %10, !prof !36
 ...
 !36 = !{!"branch_weights", i32 1001, i32 2}
 ```
-##### 优化示例
+#### 优化示例
 - 当前的jeandle已经将branch_weights传递给llvm，所以我理解不需做其他
 - Java exmpale
 ```
