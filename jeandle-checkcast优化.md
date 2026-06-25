@@ -60,6 +60,38 @@ void JeandleAbstractInterpreter::checkcast() {
   _block->set_tail_llvm_block(checkcast_pass);
 }
 ```
+- 这次优化可以理解成把之前 devirtualization 的思路复用到了普通 type check 上。
+
+之前的 devirtualization 是：
+
+```text
+根据 profile 猜 receiver klass
+if (obj.klass == profiled_klass) {
+    直接调用目标方法
+} else {
+    fallback / deopt
+}
+```
+
+这次的 `checkcast/instanceof` 优化是：
+
+```text
+根据 profile 猜 receiver klass
+if (obj.klass == profiled_klass) {
+    直接判定 type check 成功
+} else {
+    走原来的完整 checkcast/instanceof helper
+}
+```
+
+两者关系是：**都基于同一类 receiver type profile，都用 exact klass guard 做快速路径。区别只是 guard 命中后的动作不同。**
+
+- devirtualization 命中后：把虚调用变成直接调用。
+- type check 优化命中后：跳过完整 subtype check，直接返回成功。
+- devirtualization 的 miss 路径可能 deopt 或 fallback virtual call。
+- 这次 type check 的 miss 路径更保守，不 deopt，仍走原来的完整 subtype check，保证冷门类型和失败 cast 的语义完全不变。
+
+这次只做 fast-success，不做 fast-fail。也就是说 profile 只用来证明“常见类型一定通过”，不拿 profile miss 当作失败。这样风险低，语义边界清楚，和之前去虚拟优化共享的是“profile + klass guard”这套机制。
 - 优化后
 ```
 void JeandleAbstractInterpreter::checkcast() {
