@@ -40,22 +40,8 @@ export IR=/home/franz/src/jdk21-c3-jit/lab/ir
   -XX:JeandleDumpDirectory="$IR" \
   Lab
 ```
-- 相关语义
-```
-grep -E 'deopt|statepoint|OrigPcSlot|experimental.deoptimize' $IR/Lab_lab_1783059983265.ll | head -20
-declare hotspotcc void @__llvm_deoptimize(i32)
-  %slow_alloc_obj = call hotspotcc ptr addrspace(1) @new_instance(ptr %klass, ptr %current_thread) [ "deopt"() ]
-  %slow_array_oop = call hotspotcc ptr addrspace(1) @new_array(ptr %array_klass, i32 %length, ptr %current_thread) [ "deopt"() ]
-  call hotspotcc void @safepoint_handler(ptr %3) [ "deopt"() ]
-  %OrigPcSlot = alloca i64, align 8
-  %3 = invoke hotspotcc i32 @"Lab_helper(Ljava/lang/Object;)I"(ptr addrspace(1) %1) #12 [ "deopt"(i32 11, i32 11, i64 99, i64 0, i64 4294967395, i64 0, i64 8589934691, i64 0, i64 12884901987, i64 0, i64 327695, ptr %OrigPcSlot) ]
-  %4 = call hotspotcc i32 (...) @llvm.experimental.deoptimize.i32(i32 -187) [ "deopt"(i32 3, i32 3, i64 99, i64 0, i64 4294967308, ptr addrspace(1) %1, i64 8589934691, i64 0, i64 12884901987, i64 0, i64 65546, i32 %0, i64 327695, ptr %OrigPcSlot) ]
-  call hotspotcc void @jeandle.safepoint_poll() [ "deopt"(i32 14, i32 14, i64 99, i64 0, i64 4294967395, i64 0, i64 8589934691, i64 0, i64 12884901987, i64 0, i64 65546, i32 %3, i64 327695, ptr %OrigPcSlot) ]
-declare hotspotcc i32 @llvm.experimental.deoptimize.i32(...)
-attributes #12 = { "bytecode"="invokestatic" "call-stub"="static_call" "declared-holder"="254246164514896" "monomorphic-target" "statepoint-id"="0" "statepoint-num-patch-bytes"="4" }
 
-```
-- 对比 ir/Lab_lab_1783059983265.ll  ir/Lab_lab_1783059983265_optimized.ll
+- 对比llvm优化前ir：ir/Lab_lab_1783059983265.ll与优化后ir：ir/Lab_lab_1783059983265_optimized.ll
 ```
 define hotspotcc i32 @"Lab_lab(ILjava/lang/Object;)I"(i32 %0, ptr addrspace(1) align 8 "java-klass"="206158697032" %1) #9 gc "hotspotgc" personality ptr @jeandle.personality {
 entry:
@@ -171,3 +157,19 @@ jeandle.safepoint_poll.exit:                      ; preds = %bci_11_normal_dest,
     x!=0 && p==null? → statepoint deopt (内联 helper 冷边)
     x!=0 && p!=null? → poll → ret 1
   ```
+
+- 相关语义
+```
+grep -E 'deopt|statepoint|OrigPcSlot|experimental.deoptimize' $IR/Lab_lab_1783059983265.ll | head -20
+declare hotspotcc void @__llvm_deoptimize(i32)
+  %slow_alloc_obj = call hotspotcc ptr addrspace(1) @new_instance(ptr %klass, ptr %current_thread) [ "deopt"() ]
+  %slow_array_oop = call hotspotcc ptr addrspace(1) @new_array(ptr %array_klass, i32 %length, ptr %current_thread) [ "deopt"() ]
+  call hotspotcc void @safepoint_handler(ptr %3) [ "deopt"() ]
+  %OrigPcSlot = alloca i64, align 8
+  %3 = invoke hotspotcc i32 @"Lab_helper(Ljava/lang/Object;)I"(ptr addrspace(1) %1) #12 [ "deopt"(i32 11, i32 11, i64 99, i64 0, i64 4294967395, i64 0, i64 8589934691, i64 0, i64 12884901987, i64 0, i64 327695, ptr %OrigPcSlot) ]
+  %4 = call hotspotcc i32 (...) @llvm.experimental.deoptimize.i32(i32 -187) [ "deopt"(i32 3, i32 3, i64 99, i64 0, i64 4294967308, ptr addrspace(1) %1, i64 8589934691, i64 0, i64 12884901987, i64 0, i64 65546, i32 %0, i64 327695, ptr %OrigPcSlot) ]
+  call hotspotcc void @jeandle.safepoint_poll() [ "deopt"(i32 14, i32 14, i64 99, i64 0, i64 4294967395, i64 0, i64 8589934691, i64 0, i64 12884901987, i64 0, i64 65546, i32 %3, i64 327695, ptr %OrigPcSlot) ]
+declare hotspotcc i32 @llvm.experimental.deoptimize.i32(...)
+attributes #12 = { "bytecode"="invokestatic" "call-stub"="static_call" "declared-holder"="254246164514896" "monomorphic-target" "statepoint-id"="0" "statepoint-num-patch-bytes"="4" }
+
+```
