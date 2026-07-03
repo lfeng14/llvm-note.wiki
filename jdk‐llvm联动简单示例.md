@@ -113,52 +113,65 @@ jeandle.safepoint_poll.exit:                      ; preds = %bci_11_normal_dest,
   ret i32 1
 }
 ```
-- `Lab_lab` 优化前后差异表
+-  `Lab_lab` 优化前后差异表
 
-  | 编号 | 差异 | 为何改动 | 备注（相关知识点） |
-  |------|------|----------|------------------|
-  | 1 | **模块范围**：`.ll` 含整份 template（~1135 行 runtime stub）；`_optimized.ll` 仅 `Lab_lab`（~81 行） | dump 时机不同：前者抽象解释器直出，后者 `llvm::jeandle::optimize(O3)` 后只保留本方法 | JeandleDumpIR 会出两个文件；优化 pass 在单函数视图上工作 |
-  | 2 | **基本块结构**：`entry → bci_0 → bci_8` 三跳；优化后 `entry` 直接做 `x==0` 分支 | CFG 简化、块合并（SimplifyCFG 等） | 语义等价；`bci_*` 标签来自字节码 bci，优化后部分标签消失 |
-  | 3 | **if (x==0) 条件**：`icmp ne` + 热边去 `bci_8` | 块合并后改成 `icmp eq` + 冷边去 trap | 逻辑对偶；PGO 权重顺序随之对调 |
-  | 4 | **`branch_weights`**：`6784, 1` → `1, 6784` | 条件翻转后，prof 元数据按 **true/false  successor 顺序** 重挂 | `JeandleUseProfile` 默认 true；无 MDO 时 fallback 为 9:1 |
-  | 5 | **x==0 冷路径**：仍是 `unstable_if_trap`，但无 `return 1` | **unstable-if 剪枝**：profile 显示该边几乎不走，不编译 `return 1` | 真触发则 deopt 回解释器执行 `return 1`；`-187` = `Reason_unstable_if` |
-  | 6 | **trap 形态**：`deoptimize.i32` + `ret %4` | **RS4GC** 改为 `gc.statepoint` → `@__llvm_deoptimize` + `unreachable` | intrinsic 不能直接出 StackMap；`ret` 仅满足 IR 规则，运行时不返回 |
-  | 7 | **trap 新增 `"gc-live"(%1)`** | statepoint 统一为 GC safepoint，pin 参数 oop | OopMap 走 `gc-live`；deopt bundle 管解释器帧还原 |
-  | 8 | **deopt 栈顶 `%0` → `0`** | 走 `unstable_if_trap` 时已知 `x==0`，常量传播（CVP/SCCP） | deopt @ bci 3 时操作数栈上 int 为 0 |
-  | 9 | **`helper(p)` 调用**：`invoke @Lab_helper` + `#12` 属性 | **Inline** 把 `helper` 展平为 `%1==null` 分支 | `#12`：`invokestatic`、`statepoint-id=0`、static_call patch 等 |
-  | 10 | **helper 逻辑**：无显式 null 检查块 | 内联后 `icmp eq %1, null`；非 null 直跳返回路径 | `helper`：`p==null ? 0 : 1`；热路径 `o` 非 null → 恒为 1 |
-  | 11 | **新增 `unstable_if_trap.i`** | 内联 helper 后，`p==null` 也是 profile 冷边，再剪枝为 deopt | deopt @ bci 11；bundle 带 **MethodType + helper method id**（inlinee scope） |
-  | 12 | **异常路径 `bci_11_unwind_dest`**：landingpad + `install_exceptional_return` | 无 `invoke` 即无 unwind；EH 块被 DCE | Jeandle EH：TLS exception_oop → 改返回地址进异常 stub |
-  | 13 | **正常返回路径**：`invoke` 返回 `%3` → poll → `ret %3` | 内联 + 常量折叠：非 null 路径 **`ret i32 1`** | 与 Java `return helper(p)` 在热路径上一致（`o` 非 null） |
-  | 14 | **safepoint_poll**：`call @jeandle.safepoint_poll()` | **lower-phase** 展开为 TLS poll word + 分支 + statepoint | 根方法 **ireturn 前**必 poll；poll word 在 `JavaThread` TLS |
-  | 15 | **poll 慢路径**：无（藏在 JavaOp 里） | 显式 `load` poll word → `do_safepoint.i` → `statepoint @safepoint_handler` | 快路径跳过 call；需 GC 时进 safepoint_handler |
-  | 16 | **entry 增 TLS  setup** | safepoint_poll lower 需读 `JavaThread` poll 字段 | `read_register(x28)` + offset 1160；aarch64 TLS |
-  | 17 | **deopt @ bci 14 栈值**：`i32 %3` → `i32 1` | helper 结果被常量折叠为 1 | bci 14 = `ireturn`；deopt 还原「栈顶有返回值 1」 |
-  | 18 | **invoke deopt @ bci 11**：locals 多为 `T_ILLEGAL` | 内联后该 statepoint 挪到 `unstable_if_trap.i`，并补 inlinee 元数据 | dead local 用 `T_ILLEGAL+0` 不 pin 值 |
-  | 19 | **函数属性**：无 → `local_unnamed_addr`；`%1` 增 `captures(address_is_null)` | LLVM 优化推断：函数无别名、参数可非 null 分析 | 利于内联和分支优化 |
-  | 20 | **`@Lab_helper` declare** | 内联后函数体内无引用 | 优化 dump 只保留 live 声明 |
-  | 21 | **StackMap** | 两版 IR 均无；优化后 statepoint 更多且 oop 位置变 | StackMap 在 **object file `.llvm_stackmaps`**，装 nmethod 时解析为 PcDesc/OopMap |
-  | 22 | **`OrigPcSlot`** | 两版均为 `alloca`，均无 `store` | 仅占栈槽位；**deopt 运行时** `set_original_pc()` 写入 |
+  （仅对比函数体；`.ll` 另含整份 template，` _optimized.ll` 只保留本函数。）
 
+  | 编号 | 优化前 | 优化后 | 差异 | 为何改动 | 备注 |
+  |:---:|--------|--------|------|----------|------|
+  | 1 | `entry → bci_0` 两块 | `entry` 单块完成 `x==0` 判断 | 少一块，入口合并 | CFG 简化 / 块合并 pass | bci 标签块是抽象解释器按字节码切的，优化后可合并 |
+  | 2 | `icmp ne %0, 0`，热边去 `bci_8` | `icmp eq %0, 0`，冷边去 trap | 条件取反 | InstCombine 等规范化 | 语义等价；配合 branch_weights 顺序对调 |
+  | 3 | `branch_weights` 6784, 1（热=非零） | 1, 6784（冷=零在前） | 权重顺序反转 | 与 `eq/ ne` 对调一致 | 来自 MDO；`JeandleUseProfile` 默认 true |
+  | 4 | `invoke @Lab_helper(%1)` + EH | `icmp eq %1, null` 内联 helper | 外部调用 → 空检查 | **Inline** pass | `helper` 仅 `p==null?0:1`，可内联 |
+  | 5 | invoke 带 `#12`（statepoint-id 等） | 无 invoke | 调用点 metadata 消失 | 内联后无 call site | 装码 patch / reloc 针对 call；内联后不需要 |
+  | 6 | `bci_11_unwind_dest` + landingpad | **无** unwind 块 | 异常路径删除 | 内联后无 `invoke` | 原 EH 仅服务 `helper` 调用 |
+  | 7 | TLS 读 exception_oop + `install_exceptional_return` | 无 | 异常出口整段删掉 | 同上 | Jeandle EH：invoke unwind → 装异常返回 |
+  | 8 | 冷边仅 `unstable_if_trap`（x==0） | 另增 `unstable_if_trap.i`（p==null） | 多一条 deopt 冷边 | 内联 helper 后暴露 null 检查 | profile 认为 p==null 也几乎不发生 |
+  | 9 | x==0：`deoptimize.i32` + `ret %4` | `gc.statepoint` → `@__llvm_deoptimize` + `unreachable` | intrinsic → statepoint | **RS4GC** | trap 永不返回；`ret` 仅满足优化前 IR 规则 |
+  | 10 | deopt @ bci **3**（if 处） | 同 bci 3 | bci 不变 | unstable-if 剪枝保留 if 锚点 | deopt 后解释器从 bci 3 重跑 → `return 1` |
+  | 11 | deopt bundle 栈槽 `i32 %0` | 同槽 `i32 0` | SSA 常量折叠 | 到 trap 时已知 `%0==0` | CVP/SCCP 路径敏感优化 |
+  | 12 | 无 `gc-live` | `"gc-live"(%1)` | 显式 pin oop | RS4GC 为 StackMap 建 OopMap | deopt bundle 管解释器帧；gc-live 管 GC |
+  | 13 | helper null 路径：invoke 正常返回 0 | `unstable_if_trap.i` deopt @ bci **11** | 返回 0 → deopt | 冷边 uncommon_trap | 内联 deopt bundle 带 **MethodType + method id**（inlinee scope） |
+  | 14 | `call @jeandle.safepoint_poll()` | TLS load poll word + 分支 + statepoint | JavaOp lower | SafepointPoll lowering + RS4GC | poll word 在 `JavaThread` 偏移 1160 |
+  | 15 | safepoint 一条 call | 快路径跳过 / `do_safepoint.i` 慢路径 | 展开 fast/slow | 与 C1/C2 poll 类似 | 慢路径 `statepoint → safepoint_handler` |
+  | 16 | deopt @ bci **14**，栈顶 `%3`（helper 返回值） | 同 bci 14，栈顶 **`i32 1`** | 返回值被常量化 | 内联 + 常量折叠 | 对应 Java `ireturn`；非 null 必为 1 |
+  | 17 | `ret i32 %3` | `ret i32 1` | 动态返回 → 常量 | 热路径 `%1!=null` 时 helper 恒为 1 | 你的 main 里 `o` 非 null，热路径即全程序行为 |
+  | 18 | 5 个基本块（含 EH） | 7 个块（含 poll 快慢路径） | 块数重排 | 内联增 trap、poll 展开 | 块名仍带 bci / 语义标签 |
+  | 19 | `%OrigPcSlot = alloca`，无 store | 同 | 无变化 | 设计如此 | runtime deopt 时 `set_original_pc()` 写入 |
+  | 20 | deopt 在 IR 层（operand bundle） | 同 + codegen 出 `.llvm_stackmaps` | IR 仍无 StackMap 文本 | StackMap 是 codegen 产物 | 装 nmethod 时 `parse_stackmap` → PcDesc/OopMap |
+  | 21 | 无 TLS /setup | entry 读 `x28` + poll word 指针 | 新增 TLS 访问 | safepoint_poll lower | `!0 = !{"x28"}` = current thread reg |
+  | 22 | 普通函数属性 `#9` | `local_unnamed_addr`；`captures(address_is_null)` | 附加 LLVM 属性 | 优化推断 | 利于别名分析 / 内联 |
+  | 23 | 模块内 `declare @Lab_helper` | 函数体内无 helper 引用 | callee 消失 | 内联后 dead declare 被剥离 | dump 只含 `Lab_lab` |
+  | 24 | x==0 冷边：无 `return 1` | 仍无 `return 1` | 冷边始终 deopt | **unstable-if 剪枝** | `return 1` 在解释器；JIT 赌 x≠0 |
+  | 25 | 热路径：call helper + poll + ret | null 检查 + poll + `ret 1` | 调用开销消除 | O3 pipeline（inline、DCE 等） | 对应 `sum=20000` 的热路径 |
 
-  控制流对照（Java → 两版 IR）
+  控制流对照（简图）
 
+  **优化前：**
   ```text
-  Java:
-    if (x==0) return 1;
-    return helper(o);   // o 非 null → 1
-
-  优化前:
-    x!=0? → invoke helper → poll → ret %3
-    x==0? → deoptimize (无 return 1)
-
-  优化后:
-    x==0? → statepoint deopt
-    x!=0 && p==null? → statepoint deopt (内联 helper 冷边)
-    x!=0 && p!=null? → poll → ret 1
+  entry → bci_0: if x!=0 → bci_8: invoke helper → poll → ret %3
+                      └→ unstable_if_trap (deopt, bci 3)
+           bci_8 unwind → EH
   ```
 
-- 相关语义
+  **优化后：**
+  ```text
+  entry: if x==0 → unstable_if_trap (statepoint deopt, bci 3)
+         else → bci_8: if p==null → unstable_if_trap.i (deopt, bci 11)
+                    else → poll → ret 1
+  ```
+
+  相关 Pass / 文档（查代码用）
+
+  | 改动类型 | 位置 |
+  |----------|------|
+  | 抽象解释器直出 | `jeandleAbstractInterpreter.cpp` |
+  | O3 + RS4GC | `jeandle-llvm/llvm/lib/Jeandle/Pipeline.cpp` |
+  | deoptimize → statepoint | `RewriteStatepointsForGC.cpp` |
+  | StackMap 解析 | `jeandleCompiledCode.cpp` |
+  | 文档 | `jeandle-docs/.../GC/Safepoint.md`、`.../deoptimize/Deoptimize.md` |
+
+- 相关语义关键字
 ```
 grep -E 'deopt|statepoint|OrigPcSlot|experimental.deoptimize' $IR/Lab_lab_1783059983265.ll | head -20
 declare hotspotcc void @__llvm_deoptimize(i32)
