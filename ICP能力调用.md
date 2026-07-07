@@ -1,25 +1,7 @@
-
-
-- include/llvm/ProfileData/InstrProfData.inc#L203
-```
-/* For indirect function call value profiling, the addresses of the target
- * functions are profiled by the instrumented code. The target addresses are
- * written in the raw profile data and converted to target function name's MD5
- * hash by the profile reader during deserialization.  Typically, this happens
- * when the raw profile data is read during profile merging.
- *
- * For this remapping the ProfData is used.  ProfData contains both the function
- * name hash and the function address.
- */
-VALUE_PROF_KIND(IPVK_IndirectCallTarget, 0, "indirect call target")
-```
-
 - 例子
 
 ```
 cat provable.c
-/* 变体 A：静态「可证明」—— fp 是 static、只在初始化赋值、地址未被取。
- * 编译器可证 fp 恒等于 op_add，应做无条件去虚化（无守卫、无回退、无需 PGO）。 */
 #include <stdio.h>
 typedef int (*binop)(int, int);
 int __attribute__((noinline)) op_add(int a, int b) { return a + b; }
@@ -36,9 +18,6 @@ int main(void) { printf("%d\n", loop(10)); return 0; }
 
 ```
 cat written.c
-/* 变体 C：介于 A/B 之间——把 g_op 改成 static，但其余和 B 一样（运行期写 + printf 夹中间）。
- * 关键差异：static 且地址未外泄 → printf / 间接调用的被调者都无法写 g_op，
- * 编译器有可能重新“证出” g_op == op_add。看编译器到底证不证得出。 */
 #include <stdio.h>
 typedef int (*binop)(int, int);
 int __attribute__((noinline)) op_add(int a, int b) { return a + b; }
@@ -59,10 +38,6 @@ int main(int argc, char **argv) {
 
 ```
 cat blocked.c 
-/* 变体 B：静态「不可证明」—— g_op 外部链接，main 里先写再 printf 再 loop。
- * printf 是不透明外部调用，编译器必须保守假设它可能改写 g_op
- * （外部链接的全局，任何外部函数都能写），于是 loop 内 g_op 取值未知。
- * 这正是 icp_min.c 的形态：数据流证不出，只能靠 ICP 赌。 */
 #include <stdio.h>
 typedef int (*binop)(int, int);
 int __attribute__((noinline)) op_add(int a, int b) { return a + b; }
@@ -106,15 +81,51 @@ cat after.ll | grep call
 
 clang -O2  -S -emit-llvm blocked.c -o after.ll
 
-# 得加上pgo
+# 使能profile信息
 clang -O2 -fprofile-generate blocked.c -o after && ./after
 llvm-profdata merge default_179138780651530656_0.profraw -o prof.profdata
 clang -O2 -fprofile-use=prof.profdata blocked.c -o after
 
+
+clang -O2 -fprofile-use=prof.profdata blocked.c -S -emit-llvm -o after.ll
 # 生成守卫
- cat after.ll | grep call
+ 7:                                                ; preds = %3, %18
+  %8 = phi ptr [ %19, %18 ], [ %4, %3 ]
+  %9 = phi i32 [ %11, %18 ], [ 0, %3 ]
+  %10 = phi i32 [ %21, %18 ], [ 0, %3 ]
+  %11 = add nuw nsw i32 %9, 1
+  %12 = icmp eq ptr %8, @op_add
+  br i1 %12, label %13, label %15, !prof !47
+
+13:                                               ; preds = %7
   %14 = tail call i32 @op_add(i32 noundef %9, i32 noundef %11) #4
-  %16 = tail call i32 %8(i32 noundef %9, i32 noundef %11) #4, !prof !48
-  %3 = tail call i32 @loop(i32 noundef 10)
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str, i32 noundef %3)
+  br label %18
+
+15:                                               ; preds = %7
+  %16 = tail call i32 %8(i32 noundef %9, i32 noundef %11) #4
+  %17 = load ptr, ptr @g_op, align 8, !tbaa !43
+  br label %18
+
+!47 = !{!"branch_weights", i32 10, i32 0}
+
+# 禁用icp
+clang -O2 -fprofile-use=prof.profdata blocked.c -S -emit-llvm -o after.ll -mllvm -disable-icp
+# 未生成守卫
+%10 = tail call i32 %8(i32 noundef %6, i32 noundef %9) #4, !prof !47
+!47 = !{!"VP", i32 0, i64 10, i64 148587254767718166, i64 10}
+```
+
+- profile 间接调用类型
+```
+include/llvm/ProfileData/InstrProfData.inc#L203
+/* For indirect function call value profiling, the addresses of the target
+ * functions are profiled by the instrumented code. The target addresses are
+ * written in the raw profile data and converted to target function name's MD5
+ * hash by the profile reader during deserialization.  Typically, this happens
+ * when the raw profile data is read during profile merging.
+ *
+ * For this remapping the ProfData is used.  ProfData contains both the function
+ * name hash and the function address.
+ */
+VALUE_PROF_KIND(IPVK_IndirectCallTarget, 0, "indirect call target")
 ```
