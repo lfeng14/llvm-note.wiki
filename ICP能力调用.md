@@ -129,3 +129,20 @@ include/llvm/ProfileData/InstrProfData.inc#L203
  */
 VALUE_PROF_KIND(IPVK_IndirectCallTarget, 0, "indirect call target")
 ```
+
+- 称为守卫条件
+```
+bool ICallPromotionAnalysis::isPromotionProfitable(uint64_t Count,
+                                                   uint64_t TotalCount,
+                                                   uint64_t RemainingCount) {
+  return Count >= ICPMinimumCountThreshold &&
+         Count * 100 >= ICPRemainingPercentThreshold * RemainingCount &&
+         Count * 100 >= ICPTotalPercentThreshold * TotalCount;
+}
+```
+
+- 默认三个守卫，如果要放开
+```
+clang -O2 -fprofile-use=nt4.profdata \
+  -mllvm -icp-max-annotations=4 -mllvm -icp-max-prom=4   # 缺一不可
+```
