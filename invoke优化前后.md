@@ -1,0 +1,87 @@
+- 优化前
+```
+define hotspotcc i32 @"VirtualCallDemo_dispatch(LVirtualCallDemo$Shape;I)I"(ptr addrspace(1) %0, i32 %1) #9 gc "hotspotgc" personality ptr @jeandle.personality {
+entry:
+  %OrigPcSlot = alloca i64, align 8
+  br label %bci_0
+
+bci_0:                                            ; preds = %entry
+  %2 = icmp eq ptr addrspace(1) %0, null
+  br i1 %2, label %bci_2_null_check_fail, label %bci_2_null_check_pass, !make.implicit !8
+  
+bci_2_null_check_pass:                            ; preds = %bci_0
+  %3 = getelementptr inbounds i8, ptr addrspace(1) %0, i32 8
+  %4 = load ptr, ptr addrspace(1) %3, align 8
+  %5 = icmp eq ptr %4, inttoptr (i64 652851807232 to ptr)
+  br i1 %5, label %bci_2_profile_receiver_hit, label %bci_2_profile_receiver_miss, !prof !9
+
+bci_2_null_check_fail:                            ; preds = %bci_0
+  %6 = call hotspotcc i32 (...) @llvm.experimental.deoptimize.i32(i32 -10) [ "deopt"(i32 2, i32 2, i64 99, i64 0, i64 4294967395, i64 0, i64 65548, ptr addrspace(1) %0, i64 4295032842, i32 %1, i64 327695, ptr %OrigPcSlot) ]
+  ret i32 %6
+  
+bci_2_profile_receiver_hit:                       ; preds = %bci_2_null_check_pass
+  %7 = invoke hotspotcc i32 @"VirtualCallDemo$Circle_area(I)I"(ptr addrspace(1) %0, i32 %1) #12 [ "deopt"(i32 2, i32 2, i64 99, i64 0, i64 4294967395, i64 0, i64 327695, ptr %OrigPcSlot) ]
+          to label %bci_2_normal_dest unwind label %bci_2_unwind_dest
+
+bci_2_profile_receiver_miss:                      ; preds = %bci_2_null_check_pass
+  %8 = call hotspotcc i32 (...) @llvm.experimental.deoptimize.i32(i32 -34) [ "deopt"(i32 2, i32 2, i64 99, i64 0, i64 4294967395, i64 0, i64 65548, ptr addrspace(1) %0, i64 4295032842, i32 %1, i64 327695, ptr %OrigPcSlot) ]
+  ret i32 %8
+
+bci_2_unwind_dest:                                ; preds = %bci_2_profile_receiver_hit
+  %9 = landingpad i64 
+          cleanup
+  %10 = load volatile ptr addrspace(1), ptr addrspace(2) inttoptr (i64 1352 to ptr addrspace(2)), align 8
+  store volatile ptr addrspace(1) null, ptr addrspace(2) inttoptr (i64 1352 to ptr addrspace(2)), align 8
+  %11 = call hotspotcc ptr @jeandle.current_thread()
+  call hotspotcc void @install_exceptional_return(ptr addrspace(1) %10, ptr %11)
+  ret i32 0
+  
+bci_2_normal_dest:                                ; preds = %bci_2_profile_receiver_hit
+  call hotspotcc void @jeandle.safepoint_poll() [ "deopt"(i32 7, i32 7, i64 99, i64 0, i64 4294967395, i64 0, i64 65546, i32 %7, i64 327695, ptr %OrigPcSlot) ]
+  ret i32 %7
+} 
+```
+
+- 优化后
+```
+define hotspotcc i32 @"VirtualCallDemo_dispatch(LVirtualCallDemo$Shape;I)I"(ptr addrspace(1) captures(address_is_null) %0, i32 %1) local_unnamed_addr #1 gc "hotspotgc" personality ptr @jeandle.personality {
+entry:
+  %tls.base = call i64 @llvm.read_register.i64(metadata !0)
+  %tls.base.ptr = inttoptr i64 %tls.base to ptr addrspace(2)
+  %.tls.ptr = getelementptr inbounds i8, ptr addrspace(2) %tls.base.ptr, i64 ptrtoint (ptr addrspace(2) inttoptr (i64 1160 to ptr addrspace(2)) to i64)
+  %OrigPcSlot = alloca i64, align 8
+  %2 = icmp eq ptr addrspace(1) %0, null
+  br i1 %2, label %bci_2_null_check_fail, label %bci_2_null_check_pass, !make.implicit !7
+
+bci_2_null_check_pass:                            ; preds = %entry
+  %3 = getelementptr inbounds nuw i8, ptr addrspace(1) %0, i64 8
+  %4 = load ptr, ptr addrspace(1) %3, align 8
+  %5 = icmp eq ptr %4, inttoptr (i64 652851807232 to ptr)
+  br i1 %5, label %bci_2_profile_receiver_hit, label %bci_2_profile_receiver_miss, !prof !8
+
+bci_2_null_check_fail:                            ; preds = %entry
+  %safepoint_token = call hotspotcc token (i64, i32, ptr, i32, i32, ...) @llvm.experimental.gc.statepoint.p0(i64 2882400000, i32 0, ptr elementtype(void (i32)) @__llvm_deoptimize, i32 1, i32 0, i32 -10, i32 0, i32 0) [ "deopt"(i32 2, i32 2, i64 99, i64 0, i64 4294967395, i64 0, i64 65548, ptr addrspace(1) null, i64 4295032842, i32 %1, i64 327695, ptr %OrigPcSlot) ]
+  unreachable
+
+bci_2_profile_receiver_hit:                       ; preds = %bci_2_null_check_pass
+  %6 = add i32 %1, 1
+  %7 = load volatile i64, ptr addrspace(2) %.tls.ptr, align 8
+  %8 = and i64 %7, 1
+  %.not.i = icmp eq i64 %8, 0
+  br i1 %.not.i, label %jeandle.safepoint_poll.exit, label %do_safepoint.i
+
+do_safepoint.i:                                   ; preds = %bci_2_profile_receiver_hit
+  %9 = call i64 @llvm.read_register.i64(metadata !0)
+  %10 = inttoptr i64 %9 to ptr
+  %statepoint_token = call hotspotcc token (i64, i32, ptr, i32, i32, ...) @llvm.experimental.gc.statepoint.p0(i64 2882400000, i32 0, ptr elementtype(void (ptr)) @safepoint_handler, i32 1, i32 0, ptr %10, i32 0, i32 0) [ "deopt"(i32 7, i32 7, i64 99, i64 0, i64 4294967395, i64 0, i64 65546, i32 %6, i64 327695, ptr %OrigPcSlot) ]
+  br label %jeandle.safepoint_poll.exit
+
+jeandle.safepoint_poll.exit:                      ; preds = %bci_2_profile_receiver_hit, %do_safepoint.i
+  ret i32 %6
+
+bci_2_profile_receiver_miss:                      ; preds = %bci_2_null_check_pass
+  %safepoint_token2 = call hotspotcc token (i64, i32, ptr, i32, i32, ...) @llvm.experimental.gc.statepoint.p0(i64 2882400000, i32 0, ptr elementtype(void (i32)) @__llvm_deoptimize, i32 1, i32 0, i32 -34, i32 0, i32 0) [ "deopt"(i32 2, i32 2, i64 99, i64 0, i64 4294967395, i64 0, i64 65548, ptr addrspace(1) %0, i64 4295032842, i32 %1, i64 327695, ptr %OrigPcSlot), "gc-live"(ptr addrspace(1) %0) ]
+  unreachable
+}
+
+```
