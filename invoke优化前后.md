@@ -1,3 +1,39 @@
+- java示例
+```
+public class VirtualCallDemo {
+
+    interface Shape {
+        int area(int x);
+    }
+
+    static final class Circle implements Shape {
+        @Override
+        public int area(int x) {
+            return x + 1;
+        }
+    }
+
+    // 只编译这个方法，IR 里能看到虚调
+    static int dispatch(Shape shape, int x) {
+        return shape.area(x);   // invokeinterface
+    }
+
+    public static void main(String[] args) {
+        Shape[] shapes = new Shape[4];
+        for (int i = 0; i < shapes.length; i++) {
+            shapes[i] = new Circle();
+        }
+        int sum = 0;
+        for (int r = 0; r < 5_000; r++) {
+            for (Shape s : shapes) {
+                sum += dispatch(s, 42);
+            }
+        }
+        System.out.println("sum=" + sum);
+    }
+}
+```
+
 - 优化前
 ```
 define hotspotcc i32 @"VirtualCallDemo_dispatch(LVirtualCallDemo$Shape;I)I"(ptr addrspace(1) %0, i32 %1) #9 gc "hotspotgc" personality ptr @jeandle.personality {
