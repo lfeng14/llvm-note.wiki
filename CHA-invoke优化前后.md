@@ -193,10 +193,17 @@ do_safepoint.i:                                   ; preds = %bci_2_normal_dest
   br label %common.ret
 }
 ```
-- +inline 优化后
+- +inline 优化后,将cycle_area 生成ir，内联进来
+
+- cha 将从dynamic_call改为了llvm.experiment
 ```
+bci_2_null_check_pass:                            ; preds = %bci_0
+  %3 = invoke hotspotcc i32 @"__jeandle_dynamic_call.VirtualCallDemo$Shape_area(I)I"(ptr addrspace(1) %0, i32 %1) #12 [ "deopt"(i32 2, i32 2, i64 99, i64 0, i64 4294967395, i64 0, i64 327695, ptr %OrigPcSlot) ]
+          to label %bci_2_normal_dest unwind label %bci_2_unwind_dest
 
+优化后：
 
+bci_cha_2_check_receiver_pass:                    ; preds = %return_true.i.i.i, %check_primary_supers.i.i, %check_subtype.i
+  %statepoint_token = invoke hotspotcc token (i64, i32, ptr, i32, i32, ...) @llvm.experimental.gc.statepoint.p0(i64 0, i32 4, ptr elementtype(i32 (ptr addrspace(1), i32)) @"VirtualCallDemo$Circle_area(I)I", i32 2, i32 0, ptr addrspace(1) nonnull %0, i32 %1, i32 0, i32 0) #4 [ "deopt"(i32 2, i32 2, i64 99, i64 0, i64 4294967395, i64 0, i64 327695, ptr %OrigPcSlot), "gc-live"(ptr addrspace(1) %0) ]
+          to label %bci_2_normal_dest unwind label %bci_2_unwind_dest
 ```
-
-- 从invokecall改为了
