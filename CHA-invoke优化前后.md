@@ -34,6 +34,30 @@ public class VirtualCallDemo {
 }
 ```
 
+- 编译前后
+```
+cd /home/franz/src/jdk21-c3-jit/lab
+
+# 1. 编译 Java
+javac VirtualCallDemo.java
+
+# 2. 跑 Jeandle 并 dump IR
+mkdir -p ir-dump
+
+JAVA=/home/franz/src/jdk21-c3-jit/build/linux-aarch64-fastdebug/images/jdk/bin/java
+
+$JAVA \
+  -XX:+UnlockDiagnosticVMOptions \
+  -XX:+UseJeandleCompiler \
+  -XX:+JeandleDumpIR \
+  -XX:JeandleDumpDirectory=$PWD/ir-dump \
+  -XX:-BackgroundCompilation \
+  -Xbatch \
+  -XX:CompileCommand=compileonly,VirtualCallDemo::dispatch \
+  -XX:CompileCommand=compileonly,VirtualCallDemo.main \
+  VirtualCallDemo
+```
+
 - 优化前
 ```
 define hotspotcc i32 @"VirtualCallDemo_dispatch(LVirtualCallDemo$Shape;I)I"(ptr addrspace(1) %0, i32 %1) #9 gc "hotspotgc" personality ptr @jeandle.personality {
