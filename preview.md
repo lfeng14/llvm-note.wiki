@@ -1,4 +1,5 @@
 <html><head></head><body><div><div><div>
+
 |能力方向 | LLVM 21 社区状态 | openEuler 增强/差异 | ORC JIT 适用性 | 对 Jeandle 的价值 | 建议|
 |-- | -- | -- | -- | -- | --|
 |Instrumentation PGO | 已完整支持 | 主要是工具链易用性改进 | 中 | 可复用 profile consumer，但动态注册和代码卸载需适配 | 复用 LLVM 21，定制 JIT 采集端|
